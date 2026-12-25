@@ -57,8 +57,13 @@ const priority = ref('Normal');
 const notes = ref('');
 const discountText = ref('');
 const editorOpen = ref(false);
-useEscapeDismiss(() => !editorOpen.value, () => emit('back'))
-useEscapeDismiss(editorOpen, closeItemEditor)
+useEscapeDismiss(true, () => {
+  if (editorOpen.value) {
+    closeItemEditor();
+    return;
+  }
+  emit('back');
+});
 const editingItem = ref<any | null>(null);
 const serviceQuery = ref('');
 const selectedServiceForEditor = ref('');
