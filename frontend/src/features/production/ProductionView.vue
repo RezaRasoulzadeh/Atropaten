@@ -11,6 +11,7 @@ import type { OrderRecord } from '../../api/orders'
 import type { CurrencyUnit } from '../../utils/currency'
 import { useProductionWorkspace } from './useProductionWorkspace'
 import { useDynamicPagination } from '../../composables/useDynamicPagination'
+import { useEscapeDismiss } from '../../composables/useEscapeDismiss'
 import ProductionJobWorkspaceView from './ProductionJobWorkspaceView.vue'
 import ProductionJobDetailPanel from './ProductionJobDetailPanel.vue'
 
@@ -42,6 +43,7 @@ const {
 } = workspace
 
 const fullWorkspace = ref(false)
+useEscapeDismiss(fullWorkspace, () => { fullWorkspace.value = false; })
 const statusOptions = ['All', 'Pending', 'Ready', 'In Progress', 'Paused', 'Completed', 'Cancelled', 'Failed'] as const
 
 const sortedJobs = computed(() => visibleJobs.value)
@@ -68,7 +70,13 @@ function resetListFilters() {
 
 function selectJob(id: string) {
   fullWorkspace.value = false
+  if (selectedId.value === id && selected.value) return
   void select(id)
+}
+
+async function openJob(id: string) {
+  if (selectedId.value !== id || !selected.value) await select(id)
+  fullWorkspace.value = true
 }
 
 function openWorkspace() {
@@ -110,7 +118,7 @@ function openWorkspace() {
         <div v-else-if="pagedJobs.length" class="min-h-0 flex-1 overflow-y-auto divide-y divide-base-300"><button
             v-for="job in pagedJobs" :key="job.id"
             class="production-register-row group grid w-full min-w-0 items-center gap-3 px-4 py-3 text-start transition-colors hover:bg-base-200/60 focus-visible:bg-base-200/60 focus-visible:outline focus-visible:outline-1 focus-visible:outline-primary"
-            :class="selectedId === job.id ? 'bg-primary/10' : ''" type="button" @click="selectJob(job.id)"><span
+            :class="selectedId === job.id ? 'bg-primary/10' : ''" type="button" @click="selectJob(job.id)" @dblclick.stop="openJob(job.id)"><span
               class="flex min-w-0 items-center gap-3"><span
                 class="grid size-9 shrink-0 place-items-center rounded-box border border-base-300 bg-base-200 text-primary">
                 <Factory :size="18" aria-hidden="true" />

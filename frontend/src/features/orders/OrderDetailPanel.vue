@@ -104,7 +104,7 @@ function itemCount(order: OrderRecord) {
           </div>
           <dl class="mt-3 grid grid-cols-2 divide-x divide-y divide-base-300/70 overflow-hidden rounded-box border border-base-300/70 bg-base-100/35 sm:grid-cols-4 sm:divide-y-0">
             <div class="min-w-0 p-2.5 first:ps-3">
-              <dt class="truncate text-[11px] text-base-content/55">{{ $t("Total") }}</dt>
+              <dt class="truncate text-[11px] text-base-content/55">{{ $t("Amount due") }}</dt>
               <dd class="mt-1 truncate text-sm font-semibold tabular-nums text-primary">{{ money(order.totalRial) }}</dd>
             </div>
             <div class="min-w-0 p-2.5">
@@ -163,7 +163,7 @@ function itemCount(order: OrderRecord) {
           <span class="shrink-0 text-sm font-medium tabular-nums">{{ money(item.sellingPriceRial) }}</span>
         </div>
         <div v-if="!order.items.length" class="rounded-box border border-dashed border-base-300 p-8 text-center text-sm text-base-content/60">{{ $t("No configured items.") }}</div>
-        <div v-if="order.items.length" class="flex items-center justify-between gap-3 border-t border-base-300 pt-3 text-sm"><span class="text-base-content/60">{{ $t("Total") }}</span><strong class="text-primary tabular-nums">{{ money(order.totalRial) }}</strong></div>
+        <div v-if="order.items.length" class="flex items-center justify-between gap-3 border-t border-base-300 pt-3 text-sm"><span class="text-base-content/60">{{ $t("Amount due") }}</span><strong class="text-primary tabular-nums">{{ money(order.totalRial) }}</strong></div>
       </div>
     </div>
   </section>

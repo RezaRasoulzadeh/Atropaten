@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { useEscapeDismiss } from '../../composables/useEscapeDismiss';
 import { CalendarDays, ChevronLeft, ChevronRight, X } from 'lucide-vue-next';
 import { getLocale } from '../../i18n';
 import {
@@ -125,9 +126,7 @@ function onDocumentClick(event: MouseEvent) {
   }
 }
 
-function onKeydown(event: KeyboardEvent) {
-  if (event.key === 'Escape') isOpen.value = false;
-}
+useEscapeDismiss(isOpen, () => { isOpen.value = false; });
 
 watch(
   () => props.modelValue,
@@ -138,14 +137,12 @@ watch(
 
 onMounted(() => {
   document.addEventListener('click', onDocumentClick);
-  document.addEventListener('keydown', onKeydown);
   window.addEventListener('resize', positionPopover);
   window.addEventListener('scroll', positionPopover, true);
 });
 
 onBeforeUnmount(() => {
   document.removeEventListener('click', onDocumentClick);
-  document.removeEventListener('keydown', onKeydown);
   window.removeEventListener('resize', positionPopover);
   window.removeEventListener('scroll', positionPopover, true);
 });

@@ -7,6 +7,7 @@ import type { MachineRecord } from '../../api/machines'
 import type { ServiceRecord } from '../../api/services'
 import type { ComponentForm, ParameterForm, ServiceForm } from './types'
 import { formatMoney, roundMoneyUp, DEFAULT_MONETARY_ROUNDING_STEP_RIAL, type CurrencyUnit } from '../../utils/currency'
+import { printLayoutAreas } from '../../utils/printLayout'
 import ServiceOverviewIdentity from './ServiceOverviewIdentity.vue'
 import ServiceOverviewSection from './ServiceOverviewSection.vue'
 import { collapseGroupedMaterialComponents } from './serviceComponentSync'
@@ -215,6 +216,7 @@ watch(rows, (value) => emit('update:breakdown', value.map((row) => ({ name: row.
 
     <ServiceOverviewSection :title='$t("Cost estimate")' :description="$ui(form.finishedSize?.quantityParameterKey ? 'Complete batch cost from the default dimensions and quantity.' : 'Current cost per service unit from the configured components and their selected defaults.')">
       <div v-if="defaultEstimateSummary.length" class="mb-3 rounded-box border border-primary/20 bg-primary/5 px-3 py-2.5 text-xs leading-5 text-base-content/70"><strong class="font-medium text-primary">{{ $t("Defaults used for estimate:") }}</strong> {{ $ui(defaultEstimateSummary.join(' · ')) }}</div>
+      <div v-for="layout in layoutPrice?.layouts || []" :key="layout.materialId" class="mb-3 rounded-box border border-primary/20 bg-primary/5 px-3 py-2.5 text-xs leading-5 text-base-content/70"><strong class="block font-medium text-primary">{{ layout.materialName }}</strong><p>{{ $t("Printed area:") }} {{ printLayoutAreas(layout).printed }} m² · {{ $t("Consumed area:") }} {{ printLayoutAreas(layout).consumed }} m² · {{ $t("Waste area:") }} {{ printLayoutAreas(layout).waste }} m²</p><p>{{ $t("Material cost:") }} {{ formatMoney(layoutPrice?.components.filter(c => c.materialId === layout.materialId).reduce((sum, c) => sum + c.amountRial, 0) || 0, currencyUnit) }}</p></div>
       <div v-if="rows.length" class="space-y-2">
         <div class="divide-y divide-base-300/70">
           <div v-for="row in rows" :key="row.component.id" class="flex min-w-0 items-center gap-2 py-2.5 first:pt-0 last:pb-0">

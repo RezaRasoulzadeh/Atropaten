@@ -98,7 +98,7 @@ function date(value: string) {
       <tbody class="invoice-print-lines">
         <tr v-for="(line, index) in invoice.items" :key="line.id" class="invoice-print-item">
           <td class="invoice-print-index">{{ formatLocalizedNumber(index + 1) }}</td>
-          <td class="invoice-print-description"><strong>{{ line.description }}</strong></td>
+          <td class="invoice-print-description"><strong>{{ line.description }}</strong><small v-if="line.notes?.trim()" class="invoice-print-item-notes">{{ line.notes }}</small></td>
           <td class="invoice-print-quantity">
             <bdi>{{ formatLocalizedQuantityUnits(line.quantity) }}</bdi>
             <span>{{ $ui(line.quantityUnit) }}</span>
@@ -120,9 +120,9 @@ function date(value: string) {
                 </template>
               </div>
               <dl class="invoice-print-totals">
-                <div><dt>{{ $t("Subtotal") }}</dt><dd><bdi>{{ money(invoice.subtotalRial) }}</bdi></dd></div>
-                <div><dt>{{ $t("Discount") }}</dt><dd><bdi>{{ money(invoice.discountRial) }}</bdi></dd></div>
-                <div class="invoice-print-total"><dt>{{ $t("Total") }}</dt><dd><bdi>{{ money(invoice.totalRial) }}</bdi></dd></div>
+                <div><dt>{{ $t("Invoice subtotal") }}</dt><dd><bdi>{{ money(invoice.subtotalRial) }}</bdi></dd></div>
+                <div v-if="invoice.discountRial > 0"><dt>{{ $t("Discount") }}</dt><dd><bdi>{{ money(invoice.discountRial) }}</bdi></dd></div>
+                <div class="invoice-print-total"><dt>{{ $t("Amount due") }}</dt><dd><bdi>{{ money(invoice.totalRial) }}</bdi></dd></div>
                 <div><dt>{{ $t("Paid") }}</dt><dd><bdi>{{ money(invoice.paidRial) }}</bdi></dd></div>
                 <div class="invoice-print-remaining"><dt>{{ $t("Remaining") }}</dt><dd><bdi>{{ money(invoice.remainingRial) }}</bdi></dd></div>
               </dl>
@@ -205,6 +205,7 @@ function date(value: string) {
 .invoice-print-index { color: #53626d; text-align: center !important; }
 .invoice-print-columns th.invoice-print-index { color: #fff; }
 .invoice-print-description { text-align: start !important; vertical-align: top !important; }
+.invoice-print-item-notes { display: block; margin-top: 0.6mm; font-size: 7.5pt; line-height: 1.5; color: #64717d; white-space: pre-wrap; }
 .invoice-print-number { text-align: center !important; }
 .invoice-print-number bdi, .invoice-print-index { white-space: nowrap; }
 .invoice-print-quantity { white-space: nowrap; }

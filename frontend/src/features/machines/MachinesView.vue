@@ -13,11 +13,13 @@ import MachineDetailPanel from './MachineDetailPanel.vue'
 import MachineEditorWizard from './MachineEditorWizard.vue'
 import { useMachinesWorkspace, type MachineFilter } from './useMachinesWorkspace'
 import { useDynamicPagination } from '../../composables/useDynamicPagination'
+import { useEscapeDismiss } from '../../composables/useEscapeDismiss'
 
 const props = defineProps<{ currencyUnit: CurrencyUnit }>()
 const emit = defineEmits<{ notify: [message: string] }>()
 const workspace = useMachinesWorkspace(props, emit)
 const { machines, selectedId, selectedMachine, machineFilter, searchQuery, editorMode, isLoading, filteredMachines, startCreate, selectMachine } = workspace
+useEscapeDismiss(() => Boolean(editorMode.value), workspace.cancelEditor)
 
 const statusOptions: MachineFilter[] = ['All', 'Active', 'Archived']
 
@@ -64,7 +66,7 @@ watch([selectedId, editorMode], () => { void nextTick(() => document.querySelect
         <div class="machine-register-table-head hidden grid-cols-[minmax(0,1.5fr)_minmax(7rem,0.8fr)_8rem_8rem_6rem_1.25rem] gap-3 border-b border-base-300 px-4 py-3 text-xs font-medium text-base-content/55"><span>{{ $t("Name") }}</span><span>{{ $t("Category") }}</span><span>{{ $t("Rate") }}</span><span>{{ $t("Basis") }}</span><span>{{ $t("Status") }}</span><span></span></div>
         <LoadingState v-if="isLoading" :label='$t("Loading machines…")' />
         <div v-else-if="pagedMachines.length" class="min-h-0 flex-1 overflow-y-auto divide-y divide-base-300">
-          <button v-for="machine in pagedMachines" :key="machine.id" class="machine-register-row group grid w-full min-w-0 grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-3 px-4 py-3 text-start transition-colors hover:bg-base-200/60 focus-visible:bg-base-200/60 focus-visible:outline focus-visible:outline-1 focus-visible:outline-primary" :class="selectedId === machine.id ? 'bg-primary/10' : ''" type="button" @click="selectMachine(machine.id)">
+          <button v-for="machine in pagedMachines" :key="machine.id" class="machine-register-row group grid w-full min-w-0 grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-3 px-4 py-3 text-start transition-colors hover:bg-base-200/60 focus-visible:bg-base-200/60 focus-visible:outline focus-visible:outline-1 focus-visible:outline-primary" :class="selectedId === machine.id ? 'bg-primary/10' : ''" type="button" @click="selectMachine(machine.id)" @dblclick.stop="selectMachine(machine.id); workspace.startEdit()">
             <span class="machine-register-mobile-card"><span class="machine-register-mobile-icon grid place-items-center rounded-box border border-base-300 bg-base-200 bg-cover bg-center text-primary" :style="machine.imagePath ? { backgroundImage: `url('${machine.imagePath}')` } : undefined"><Factory v-if="!machine.imagePath" :size="18" aria-hidden="true" /></span><span class="machine-register-mobile-identity min-w-0 self-center"><strong class="block truncate text-sm">{{ machine.name }}</strong><span class="block truncate text-xs text-base-content/60">{{ $ui(machine.code || 'No code') }}</span></span><StatusBadge class="machine-register-mobile-status justify-self-end self-center" :label="$ui(machine.active ? 'Active' : 'Archived')" :tone="machine.active ? 'green' : 'slate'" /><span class="register-row-arrow machine-register-mobile-arrow self-center text-base-content/45"><ChevronRight :size="17" aria-hidden="true" /></span><span class="machine-register-mobile-summary flex min-w-0 flex-wrap gap-x-3 gap-y-1 text-xs text-base-content/55"><span>{{ $ui(machine.category || 'Uncategorized') }}</span><span>{{ formatMoney(machine.rateRial, props.currencyUnit) }}</span><span>{{ profileSummary(machine) }}</span></span></span>
             <span class="machine-register-desktop-only machine-register-name flex min-w-0 items-center gap-3"><span class="grid size-9 shrink-0 place-items-center overflow-hidden rounded-box border border-base-300 bg-base-200 bg-cover bg-center text-primary" :style="machine.imagePath ? { backgroundImage: `url('${machine.imagePath}')` } : undefined"><Factory v-if="!machine.imagePath" :size="18" aria-hidden="true" /></span><span class="min-w-0"><strong class="block truncate text-sm">{{ machine.name }}</strong><span class="block truncate text-xs text-base-content/60">{{ $ui(machine.code || 'No code') }}</span></span></span>
             <span class="machine-register-desktop-only machine-register-category hidden truncate text-xs text-base-content/70">{{ $ui(machine.category || 'Uncategorized') }}</span>

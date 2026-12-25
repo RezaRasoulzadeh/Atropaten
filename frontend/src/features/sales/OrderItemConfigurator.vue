@@ -3,7 +3,7 @@ import AppInput from '../../components/ui/AppInput.vue';
 import AppTextarea from '../../components/ui/AppTextarea.vue';
 import FormField from '../../components/ui/FormField.vue';
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
-import { Calculator, Layers3, Plus, X } from 'lucide-vue-next';
+import { Calculator, ChevronDown, Layers3, Plus, X } from 'lucide-vue-next';
 import SelectField from '../../components/ui/SelectField.vue';
 import EmptyState from '../../components/ui/EmptyState.vue';
 import { pricingApi, type PricingRecord } from '../../api/pricing';
@@ -18,6 +18,7 @@ import {
   sellingPriceTotal,
   type CurrencyUnit,
 } from '../../utils/currency';
+import { printLayoutAreas } from '../../utils/printLayout';
 import { parseQuantityInput } from '../../utils/quantity';
 import { useToast } from '../../ui/feedback';
 import { serviceCategoryRequirements } from '../services/serviceCategory';
@@ -273,9 +274,11 @@ function initialize() {
     const explicit = Number(initial.sellingPriceOverrideRial);
     if (Number.isFinite(explicit) && explicit >= 0) savedOverride = explicit;
   }
-  if (savedOverride === null && Number(initial?.sellingPriceRial) !== Number(initial?.suggestedPriceRial)) {
-    const scale = savedPricingSnapshot.batchQuantity ? 1 : Math.max(1, Number(parseQuantityInput(initial?.quantity || '1')) || 1);
-    savedOverride = Math.round(Number(initial.sellingPriceRial) / scale);
+  const initialSellingPrice = Number(initial?.sellingPriceRial);
+  const initialSuggestedPrice = Number(initial?.suggestedPriceRial);
+  if (savedOverride === null && initial && Number.isFinite(initialSellingPrice) && Number.isFinite(initialSuggestedPrice) && initialSellingPrice !== initialSuggestedPrice) {
+    const scale = savedPricingSnapshot.batchQuantity ? 1 : Math.max(1, Number(parseQuantityInput(initial.quantity || '1')) || 1);
+    savedOverride = Math.round(initialSellingPrice / scale);
   }
   overrideText.value = savedOverride !== null ? formatMoneyInput(savedOverride, props.currencyUnit) : '';
   pricing.value = null;
@@ -804,6 +807,8 @@ function save() {
           <p v-if="!service" class="mt-2 text-xs text-error">{{ $t("This service is unavailable. Close this window and choose another service.") }}</p>
         </section>
 
+
+
         <section v-if="needsLayoutSetup" class="rounded-box border border-warning/40 bg-warning/5 p-4 text-sm" role="status">
           <h4 class="font-semibold">{{ $t("Print layout is not configured") }}</h4>
           <p class="mt-2">{{ $t("Edit this service → Materials → Set up roll / sheet layout, then save it. Finished size, roll rotation, and waste calculations will appear here once enabled.") }}</p>
@@ -913,6 +918,48 @@ function save() {
           </div>
         </section>
 
+        <section v-if="manualComponents.length || service" class="rounded-box border border-base-300 bg-base-100 p-4">
+          <div class="border-b border-base-300 pb-3">
+            <h4 class="text-sm font-semibold">{{ $t("Pricing adjustments") }}</h4>
+            <p class="mt-1 text-xs leading-5 text-base-content/60">{{ $t("Optional overrides. Pricing updates automatically after every change.") }}</p>
+          </div>
+          <div class="mt-4 grid min-w-0 gap-4 sm:grid-cols-2">
+            <FormField v-for="component in manualComponents" :key="component.id" class="gap-1">
+              <span class="text-xs text-base-content/60">{{ component.name }}</span>
+              <AppInput :model-value="manualTexts[component.id] || ''" :money="currencyUnit" :placeholder="$ui(`Amount in ${$ui(currencyUnit)}`)" @update:model-value="updateMoneyText($event, component.id)" />
+            </FormField>
+            <FormField class="gap-1" :class="manualComponents.length ? 'sm:col-span-2' : ''">
+              <span class="text-xs text-base-content/60">{{ $t("Selling price override") }} <em class="font-normal text-base-content/50">{{ $t("optional") }}</em></span>
+              <AppInput :model-value="overrideText" :class="{ 'input-error': overrideInvalid }" :money="currencyUnit" inputmode="decimal" :placeholder="$ui(`Optional ${$ui(currencyUnit)} price`)" @update:model-value="updateMoneyText($event, 'override')" />
+              <small v-if="overrideInvalid" class="text-xs text-error">{{ $t("Enter a valid amount.") }}</small>
+            </FormField>
+          </div>
+        </section>
+      </div>
+
+      <aside class="min-w-0 space-y-4 self-start xl:sticky xl:top-0">
+        <section class="rounded-box border border-primary/45 bg-primary/10 p-4" aria-live="polite">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <span class="block text-xs font-medium text-base-content/65">{{ $t("Customer price · order total") }}</span>
+              <strong v-if="pricing" class="mt-1 block text-2xl font-bold tracking-tight text-primary">{{ formatMoney(totalEffectivePrice, currencyUnit) }}</strong>
+              <strong v-else class="mt-1 block text-lg font-semibold text-base-content/60">{{ calculating ? $t("Updating the price preview…") : $t("Price preview pending") }}</strong>
+              <span v-if="pricing" class="mt-1 block text-xs text-base-content/60">{{ $ui(quantity || '1') }} {{ $ui(unit) }} · {{ formatMoney(pricing.effectiveSellingPriceRial, currencyUnit) }} / {{ $ui(pricing.batchQuantity ? 'batch' : unit) }}</span>
+            </div>
+            <span class="badge badge-ghost shrink-0 gap-1 text-xs"><Calculator :size="13" aria-hidden="true" />{{ $ui(calculating ? 'Updating…' : pricing ? 'Updated' : 'Waiting') }}</span>
+          </div>
+        </section>
+      <details class="group overflow-hidden rounded-box border border-base-300 bg-base-100">
+        <summary class="flex min-h-20 cursor-pointer list-none items-center gap-3 p-4 transition-colors hover:bg-base-200/50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-primary">
+          <span class="min-w-0 flex-1">
+            <span class="block text-sm font-semibold">{{ $t("Internal details") }}</span>
+            <span class="mt-1 block text-xs leading-5 text-base-content/60">{{ $t("Costs and production details") }}</span>
+          </span>
+          <span class="grid size-9 shrink-0 place-items-center rounded-field border border-base-300 bg-base-200 text-base-content/70">
+            <ChevronDown :size="17" class="transition-transform duration-200 group-open:rotate-180" aria-hidden="true" />
+          </span>
+        </summary>
+        <div class="space-y-4 border-t border-base-300 p-4">
         <section v-if="isOutsourcedService" class="rounded-box border border-info/35 bg-info/5 p-4">
           <div class="border-b border-info/20 pb-3">
             <h4 class="text-sm font-semibold">{{ $t("Outsourced fulfillment") }}</h4>
@@ -937,26 +984,7 @@ function save() {
           </div>
         </section>
 
-        <section v-if="manualComponents.length || service" class="rounded-box border border-base-300 bg-base-100 p-4">
-          <div class="border-b border-base-300 pb-3">
-            <h4 class="text-sm font-semibold">{{ $t("Pricing adjustments") }}</h4>
-            <p class="mt-1 text-xs leading-5 text-base-content/60">{{ $t("Optional overrides. Pricing updates automatically after every change.") }}</p>
-          </div>
-          <div class="mt-4 grid min-w-0 gap-4 sm:grid-cols-2">
-            <FormField v-for="component in manualComponents" :key="component.id" class="gap-1">
-              <span class="text-xs text-base-content/60">{{ component.name }}</span>
-              <AppInput :model-value="manualTexts[component.id] || ''" :money="currencyUnit" :placeholder="$ui(`Amount in ${$ui(currencyUnit)}`)" @update:model-value="updateMoneyText($event, component.id)" />
-            </FormField>
-            <FormField class="gap-1" :class="manualComponents.length ? 'sm:col-span-2' : ''">
-              <span class="text-xs text-base-content/60">{{ $t("Selling price override") }} <em class="font-normal text-base-content/50">{{ $t("optional") }}</em></span>
-              <AppInput :model-value="overrideText" :class="{ 'input-error': overrideInvalid }" :money="currencyUnit" inputmode="decimal" :placeholder="$ui(`Optional ${$ui(currencyUnit)} price`)" @update:model-value="updateMoneyText($event, 'override')" />
-              <small v-if="overrideInvalid" class="text-xs text-error">{{ $t("Enter a valid amount.") }}</small>
-            </FormField>
-          </div>
-        </section>
-      </div>
 
-      <aside class="min-w-0 self-start rounded-box border border-base-300 bg-base-100 p-4 xl:sticky xl:top-0">
         <div class="flex items-start justify-between gap-3 border-b border-base-300 pb-3">
           <div>
             <h4 class="text-sm font-semibold">{{ $t("Live price preview") }}</h4>
@@ -974,11 +1002,13 @@ function save() {
               <p v-if="layout.itemsPerSheet">{{ layout.itemsPerSheet }} {{ $t("pieces per sheet ·") }} {{ layout.sheets }} {{ $t("sheets") }}</p>
               <p v-else>{{ layout.across }} {{ $t("across ×") }} {{ layout.rows }} {{ $t("rows ·") }} {{ Number(layout.lengthMM) / 1000 }} {{ $t("m of roll") }}</p>
               <p>{{ layout.consumedQuantity }} {{ $ui(layout.unit) }} {{ $t("consumed ·") }} {{ layout.wastePercent.toFixed(1) }}{{ $t("% waste") }}</p>
+              <p v-if="layout.kind === 'roll-media' || layout.kind === 'fabric'">{{ $t("Printed area:") }} {{ printLayoutAreas(layout).printed }} m² · {{ $t("Consumed area:") }} {{ printLayoutAreas(layout).consumed }} m² · {{ $t("Waste area:") }} {{ printLayoutAreas(layout).waste }} m²</p>
+              <p>{{ $t("Material cost:") }} {{ formatMoney(pricing.components.filter(c => c.materialId === layout.materialId).reduce((sum, c) => sum + c.amountRial, 0), currencyUnit) }}</p>
+              <p v-if="pricing.printedAreaSellingPriceRial || pricing.wasteAreaSellingPriceRial">{{ $t("Printed-area selling price:") }} {{ formatMoney(pricing.printedAreaSellingPriceRial, currencyUnit) }} · {{ $t("Waste-area selling price:") }} {{ formatMoney(pricing.wasteAreaSellingPriceRial, currencyUnit) }}</p>
               <p v-if="layout.wasteCostRial > 0">{{ $t("Estimated material waste cost:") }} {{ formatMoney(layout.wasteCostRial, currencyUnit) }} {{ $t("(included in material cost)") }}</p>
               <p v-if="layout.rotated" class="text-primary">{{ $t("Rotate artwork 90° for this layout.") }}<span v-if="layout.originalLengthMM"> {{ $t("Roll usage drops from") }} {{ Number(layout.originalLengthMM) / 1000 }} {{ $t("m to") }} {{ Number(layout.lengthMM) / 1000 }} {{ $t("m.") }}</span></p>
               <p v-else>{{ $t("Original orientation uses the least material (or rotation is disabled).") }}</p>
             </div>
-            <div class="rounded-box border border-primary/30 bg-primary/5 p-3"><span class="block text-xs text-base-content/60">{{ $t("Effective price · order total") }}</span><strong class="mt-1 block text-lg text-primary">{{ formatMoney(totalEffectivePrice, currencyUnit) }}</strong><span class="mt-0.5 block text-[0.68rem] text-base-content/60">{{ $ui(quantity || '1') }} {{ $ui(unit) }} · {{ formatMoney(pricing.effectiveSellingPriceRial, currencyUnit) }} / {{ $ui(pricing.batchQuantity ? 'batch' : unit) }}</span></div>
             <div v-if="isOutsourcedService && effectiveOutsourcedCost" class="rounded-box border border-info/25 bg-info/5 p-3"><span class="block text-xs text-base-content/60">{{ $t("Outsourced item cost") }}</span><strong class="mt-1 block text-sm">{{ formatMoney(effectiveOutsourcedCost, currencyUnit) }}</strong><span class="mt-0.5 block text-[0.68rem] text-base-content/50">{{ $t("Included once in this order total") }}</span></div>
             <div v-if="isOutsourcedService && effectiveOutsourcedShipping" class="rounded-box border border-info/25 bg-info/5 p-3"><span class="block text-xs text-base-content/60">{{ $t("Outsourced shipping") }}</span><strong class="mt-1 block text-sm">{{ formatMoney(effectiveOutsourcedShipping, currencyUnit) }}</strong><span class="mt-0.5 block text-[0.68rem] text-base-content/50">{{ $t("Included once in this order total") }}</span></div>
             <div class="rounded-box border border-base-300 bg-base-200/35 p-3"><span class="block text-xs text-base-content/60">{{ $t("Profit / margin") }}</span><strong class="mt-1 block text-sm" :class="totalProfit < 0 ? 'text-error' : 'text-success'">{{ formatMoney(totalProfit, currencyUnit) }} · {{ effectiveMarginPercentage }}%</strong></div>
@@ -986,12 +1016,14 @@ function save() {
           <p class="text-xs text-base-content/60">{{ $t("Selling prices round up according to the shop's money calculation setting.") }}</p>
           <div v-if="effectiveBelowCost" class="rounded-box border border-warning/30 bg-warning/5 p-3 text-xs leading-5 text-warning">{{ $t("The selling price is below the estimated cost. Review the override or service pricing before adding.") }}</div>
           <div v-if="pricing.components?.length" class="divide-y divide-base-300 rounded-box border border-base-300">
-            <div v-for="component in pricing.components || []" :key="component.id" class="flex items-center justify-between gap-3 px-3 py-2 text-xs"><span class="min-w-0 truncate">{{ component.name }}</span><strong class="shrink-0">{{ $ui(component.enabled ? formatMoney(component.amountRial, currencyUnit) : 'Disabled') }}</strong></div>
+            <div v-for="component in pricing.components || []" :key="component.id" class="flex items-center justify-between gap-3 px-3 py-2 text-xs"><span class="min-w-0 flex-1"><span class="block truncate">{{ component.name }}</span><small class="block truncate text-base-content/55">{{ component.explanation }}</small></span><strong class="shrink-0">{{ $ui(component.enabled ? formatMoney(component.amountRial, currencyUnit) : 'Disabled') }}</strong></div>
           </div>
         </div>
         <div v-else-if="calculating" class="mt-4 rounded-box border border-dashed border-primary/40 bg-primary/5 p-5 text-center text-sm text-base-content/70" aria-live="polite">{{ $t("Updating the price preview…") }}</div>
         <EmptyState v-else compact class="mt-4" :title='$t("Price preview pending")' :description='$t("Complete the required details to see the order total.")'><template #icon><Calculator :size="21" aria-hidden="true" /></template></EmptyState>
 
+        </div>
+      </details>
       </aside>
     </div>
     </div>

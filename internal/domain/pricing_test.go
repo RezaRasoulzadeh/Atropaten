@@ -345,7 +345,7 @@ func TestEvaluatePricingUsesMachineMeterAndSquareMeterRatesForRollLayout(t *test
 		want  int64
 	}{
 		{RatePerMeter, 20, 20},
-		{RatePerSquareMeter, 10, 32},
+		{RatePerSquareMeter, 10, 30},
 	} {
 		machine := Machine{ID: "MAC-large", Name: "Large format printer", RateBasis: test.basis, RateRial: test.rate, Active: true, Rates: []MachineRate{{ID: "standard", Name: "Standard", RateBasis: test.basis, RateRial: test.rate, Active: true}}}
 		result, evalErr := EvaluatePricing(PricingInput{BatchQuantity: QuantityScale, Service: service, Parameters: parameters, Materials: map[string]Material{material.ID: material}, Machines: map[string]Machine{machine.ID: machine}})

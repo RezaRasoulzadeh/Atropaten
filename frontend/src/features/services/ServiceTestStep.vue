@@ -9,6 +9,7 @@ import type { MaterialRecord } from '../../api/materials'
 import type { MachineRecord } from '../../api/machines'
 import type { ServiceRecord } from '../../api/services'
 import { formatMoney, roundMoneyUp, DEFAULT_MONETARY_ROUNDING_STEP_RIAL, type CurrencyUnit } from '../../utils/currency'
+import { printLayoutAreas } from '../../utils/printLayout'
 import { calculateServiceTest, isAutomaticVariationParameter, isMachineRateParameter, machineGroupOptions, machineRateOptions, outsourcedDefaultCostRial, outsourcedDefaultLines, testParameterLabel, visibleTestParameters, type TestPricingResult, type TestValues } from './serviceTestPricing'
 import type { ParameterForm, ServiceForm } from './types'
 import { translateUi } from '../../i18n'
@@ -156,7 +157,7 @@ const result = computed<TestPricingResult>(() => {
     sellingPriceRial = roundMoneyUp(totalCostRial + props.form.pricingRule.fixedMarginRial, step)
   }
   const profitRial = sellingPriceRial - totalCostRial
-  return { lines, totalCostRial, markupRial, sellingPriceRial, pricingLabel: 'Complete batch', profitRial, marginPercentage: sellingPriceRial ? profitRial / sellingPriceRial * 100 : 0, belowCost: p ? sellingPriceRial < totalCostRial : false, hasMissing: !p }
+  return { lines, totalCostRial, markupRial, sellingPriceRial, pricingLabel: 'Complete batch', profitRial, marginPercentage: sellingPriceRial ? profitRial / sellingPriceRial * 100 : 0, belowCost: p ? sellingPriceRial < totalCostRial : false, hasMissing: !p, printedAreaSellingPriceRial: p?.printedAreaSellingPriceRial || 0, wasteAreaSellingPriceRial: p?.wasteAreaSellingPriceRial || 0 }
 })
 watch(result, r => emit('update:result', r), {immediate:true})
 </script>
@@ -214,10 +215,16 @@ watch(result, r => emit('update:result', r), {immediate:true})
               <div v-for="line in result.lines" :key="`${line.name}-${line.detail}`" class="flex min-w-0 items-center gap-2 py-2 first:pt-0 last:pb-0 text-sm"><span class="size-2 shrink-0 rounded-full" :class="line.missing ? 'bg-warning' : 'bg-primary'"></span><span class="min-w-0 flex-1"><span class="block truncate">{{ $ui(line.name) }}</span><small class="block truncate text-xs text-base-content/55">{{ $ui(line.detail) }}</small></span><span class="shrink-0 tabular-nums" :class="line.missing ? 'text-warning' : ''">{{ $ui(line.missing ? 'Needs setup' : formatMoney(line.amount, currencyUnit)) }}</span></div>
             </div>
             <p v-else class="mt-3 text-sm text-base-content/60">{{ $t("Add a cost component to calculate this service.") }}</p>
+            <div v-for="layout in draftPrice?.layouts || []" :key="layout.materialId" class="mt-3 rounded-box border border-primary/20 bg-primary/5 p-3 text-xs leading-5">
+              <strong class="block">{{ layout.materialName }}</strong>
+              <p>{{ $t("Printed area:") }} {{ printLayoutAreas(layout).printed }} m² · {{ $t("Consumed area:") }} {{ printLayoutAreas(layout).consumed }} m² · {{ $t("Waste area:") }} {{ printLayoutAreas(layout).waste }} m²</p>
+              <p>{{ $t("Material cost:") }} {{ formatMoney(draftPrice?.components.filter(c => c.materialId === layout.materialId).reduce((sum, c) => sum + c.amountRial, 0) || 0, currencyUnit) }}</p>
+            </div>
             <div class="mt-3 flex items-center justify-between gap-3 border-t border-base-300 pt-3 text-sm"><span class="font-semibold">{{ $t("Total cost") }}</span><strong class="tabular-nums">{{ formatMoney(result.totalCostRial, currencyUnit) }}</strong></div>
           </div>
           <div class="rounded-box border border-base-300 bg-base-100/30 p-3">
             <div class="flex items-center justify-between gap-3 text-sm"><span>{{ $ui(result.pricingLabel) }}</span><span v-if="form.pricingRule.type === 'markup'" class="tabular-nums">+ {{ formatMoney(result.markupRial, currencyUnit) }}</span><span v-else-if="form.pricingRule.type === 'fixed-margin'" class="tabular-nums">+ {{ formatMoney(form.pricingRule.fixedMarginRial, currencyUnit) }}</span><span v-else-if="form.pricingRule.type === 'fixed'" class="text-base-content/60">{{ $t("Direct price") }}</span></div>
+            <div v-if="form.pricingRule.type === 'roll-area'" class="mt-2 space-y-1 text-xs text-base-content/60"><p>{{ $t("Printed-area selling price:") }} {{ formatMoney(result.printedAreaSellingPriceRial || 0, currencyUnit) }}</p><p>{{ $t("Waste-area selling price:") }} {{ formatMoney(result.wasteAreaSellingPriceRial || 0, currencyUnit) }}</p></div>
             <div class="mt-3 flex items-center justify-between gap-3 rounded-box border border-success/25 px-3 py-3"><span class="font-semibold">{{ $ui(form.pricingRule.type === 'fixed' ? 'Fixed selling price' : 'Selling price') }}</span><strong class="text-lg tabular-nums" :class="result.hasMissing ? 'text-warning' : 'text-success'">{{ $ui(form.pricingRule.type === 'manual' ? 'Set in order' : result.hasMissing ? 'Needs setup' : formatMoney(result.sellingPriceRial, currencyUnit)) }}</strong></div>
           </div>
           <div class="flex items-start gap-3 rounded-box border p-3 text-sm" :class="result.hasMissing ? 'border-warning/30 text-warning' : form.pricingRule.type === 'manual' ? 'border-info/30 text-info' : result.belowCost ? 'border-warning/30 text-warning' : 'border-success/30 text-success'"><TriangleAlert v-if="result.hasMissing || result.belowCost" :size="18" class="mt-0.5 shrink-0" aria-hidden="true" /><Eye v-else-if="form.pricingRule.type === 'manual'" :size="18" class="mt-0.5 shrink-0" aria-hidden="true" /><CheckCircle2 v-else :size="18" class="mt-0.5 shrink-0" aria-hidden="true" /><div><strong>{{ $ui(result.hasMissing ? 'Pricing setup is incomplete' : form.pricingRule.type === 'manual' ? 'Price is entered on the order' : result.belowCost ? 'Price is below cost' : 'Price is above cost') }}</strong><p class="mt-1 text-xs leading-5 text-base-content/60">{{ $ui(result.hasMissing ? 'Configure the selected material or machine variation in the Pricing step.' : form.pricingRule.type === 'manual' ? 'This test shows the estimated cost; the operator sets the final selling price for each order.' : result.belowCost ? 'Review the pricing rule before saving this service.' : `Estimated margin: ${result.marginPercentage.toFixed(1)}%.`) }}</p></div></div>

@@ -6,6 +6,7 @@ import FormField from '../../components/ui/FormField.vue';
 import AppInput from '../../components/ui/AppInput.vue';
 import AppTextarea from '../../components/ui/AppTextarea.vue';
 import { computed, ref, watch } from 'vue';
+import { useEscapeDismiss } from '../../composables/useEscapeDismiss';
 import { CheckCheck, CheckCircle2, Layers3, PackageOpen, Pencil, Play, Plus, Save, Trash2, XCircle } from 'lucide-vue-next';
 import EmptyState from '../../components/ui/EmptyState.vue';
 import WorkspaceBreadcrumb from '../../components/layout/WorkspaceBreadcrumb.vue';
@@ -13,12 +14,14 @@ import SearchField from '../../components/ui/SearchField.vue';
 import FormSection from '../../components/ui/FormSection.vue';
 import JalaliDatePicker from '../../components/ui/JalaliDatePicker.vue';
 import SelectField from '../../components/ui/SelectField.vue';
+import CustomerSelectInput from './CustomerSelectInput.vue';
 import StatusBadge from '../../components/ui/StatusBadge.vue';
 import type { OrderItemPayload, OrderPayload, OrderRecord } from '../../api/orders';
 import { ordersApi } from '../../api/orders';
 import { DEFAULT_MONETARY_ROUNDING_STEP_RIAL, type CurrencyUnit } from '../../utils/currency';
 import { formatMoney, formatMoneyInput, formatMoneyInputWhileTyping, parseMoneyInput } from '../../utils/currency';
 import { formatDateTime } from '../../utils/date';
+import { normalizeDigits } from '../../utils/number';
 import DocumentMetadataPanel from '../documents/DocumentMetadataPanel.vue';
 import OrderItemConfigurator from '../sales/OrderItemConfigurator.vue';
 import OrderInvoicePanel from './OrderInvoicePanel.vue';
@@ -42,6 +45,7 @@ const emit = defineEmits<{
   removed: [id: string];
   notify: [message: string];
   saved: [order: OrderRecord];
+  customerCreated: [customer: any];
 }>();
 
 type Tone = 'blue' | 'green' | 'amber' | 'red' | 'slate';
@@ -53,6 +57,8 @@ const priority = ref('Normal');
 const notes = ref('');
 const discountText = ref('');
 const editorOpen = ref(false);
+useEscapeDismiss(() => !editorOpen.value, () => emit('back'))
+useEscapeDismiss(editorOpen, closeItemEditor)
 const editingItem = ref<any | null>(null);
 const serviceQuery = ref('');
 const selectedServiceForEditor = ref('');
@@ -73,12 +79,6 @@ const priorityOptions = ['Urgent', 'High', 'Normal', 'Low'].map((value) => ({
   value,
 }));
 const customer = computed(() => props.customers.find((value) => value.id === customerId.value));
-const customerOptions = computed(() => [
-  { label: 'Walk-in customer', value: '' },
-  ...props.customers
-    .filter((value) => value.active || value.id === customerId.value)
-    .map((value) => ({ label: value.name, value: value.id })),
-]);
 function selectableService(service: any) {
   return Boolean(String(service?.id || '').trim()) && service?.active !== false;
 }
@@ -182,15 +182,24 @@ function updateDiscountInput(value: string) {
   discountText.value = formatMoneyInputWhileTyping(value, props.currencyUnit);
 }
 
+function discountPercentage(value: string, allowImplicit: boolean): number | null {
+  const normalized = normalizeDigits(value).trim().replaceAll(',', '');
+  const explicit = normalized.endsWith('%');
+  if (!explicit && !allowImplicit) return null;
+  const numeric = explicit ? normalized.slice(0, -1).trim() : normalized;
+  if (!/^\d+(?:\.\d+)?$/.test(numeric)) return null;
+  const percent = Number(numeric);
+  if (!Number.isFinite(percent) || percent < 0 || percent > 100) return null;
+  if (!explicit && percent >= 100) return null;
+  return percent;
+}
+
 function parseDiscountRial(value = discountText.value): number | null {
   const trimmed = value.trim();
   if (!trimmed) return 0;
-  const percentage = /^(\d+(?:\.\d+)?)\s*%$/.exec(trimmed.replaceAll(',', ''));
-  if (percentage) {
-    const percent = Number(percentage[1]);
-    if (!Number.isFinite(percent) || percent < 0 || percent > 100) return null;
-    return Math.round((props.order.subtotalRial * percent) / 100);
-  }
+  const percent = discountPercentage(trimmed, true);
+  if (percent !== null) return Math.round((props.order.subtotalRial * percent) / 100);
+  if (normalizeDigits(trimmed).includes('%')) return null;
   return parseMoneyInput(trimmed, props.currencyUnit);
 }
 
@@ -200,12 +209,12 @@ function normalizeDiscountInput() {
     discountText.value = '';
     return;
   }
-  const percentage = /^(\d+(?:\.\d+)?)\s*%$/.exec(trimmed.replaceAll(',', ''));
-  if (percentage) {
-    const percent = Number(percentage[1]);
-    if (Number.isFinite(percent) && percent <= 100) discountText.value = `${percent}%`;
+  const percent = discountPercentage(trimmed, true);
+  if (percent !== null) {
+    discountText.value = `${percent}%`;
     return;
   }
+  if (normalizeDigits(trimmed).includes('%')) return;
   const amount = parseMoneyInput(trimmed, props.currencyUnit);
   if (amount !== null) discountText.value = formatMoneyInput(amount, props.currencyUnit);
 }
@@ -220,7 +229,7 @@ function payload(): OrderPayload {
   };
 }
 
-async function saveMetadata(closeAfterSave = false) {
+async function saveMetadata(closeAfterSave = false, announce = true) {
   if (saving.value || busy.value) return;
 return runAction(async () => {
   saving.value = true;
@@ -232,7 +241,7 @@ return runAction(async () => {
       ? await ordersApi.create(payload())
       : await ordersApi.update(props.order.id, payload());
     emit('saved', result);
-    emit('notify', creating ? 'Order created.' : 'Order details saved.');
+    if (announce) emit('notify', creating ? 'Order created.' : 'Order details saved.');
     if (closeAfterSave) emit('back');
     return result;
   } catch (error) {
@@ -391,7 +400,7 @@ reportError(error);
             :title='$t("Customer and delivery")'
             :description='$t("Keep the commercial identity and promised date together.")'
           >
-            <SelectField v-model="customerId" :label='$t("Customer")' :options="customerOptions" />
+            <CustomerSelectInput v-model="customerId" :customers="customers" :label='$t("Customer")' :aria-label='$t("Customer")' @created="emit('customerCreated', $event)" />
             <SelectField
               v-model="priority"
               :label='$t("Priority")'
@@ -454,6 +463,7 @@ reportError(error);
       v-else-if="tab === 'Invoices'"
       :order="order"
       :currency-unit="currencyUnit"
+      :before-create="() => saveMetadata(false, false)"
       @notify="emit('notify', $event)"
       @saved="emit('saved', $event)"
     />
@@ -475,7 +485,7 @@ reportError(error);
       <section data-enter-scope class="min-w-0 border-b border-base-300 pb-4">
         <header class="mb-3">
           <h2 class="text-sm font-semibold leading-5">{{ $t("Order discount") }}</h2>
-          <p class="mt-1 text-xs leading-4 text-base-content/60">{{ $t("Enter a rial amount or a percentage of the order subtotal.") }}</p>
+          <p class="mt-1 text-xs leading-4 text-base-content/60">{{ $t("Enter an amount or a percentage. Values below 100 are treated as percent; add % to be explicit.") }}</p>
         </header>
         <div class="flex max-w-2xl items-end gap-2">
           <FormField class="min-w-0 flex-1 gap-1">
@@ -606,9 +616,9 @@ reportError(error);
                 <div class="flex items-center justify-between gap-3 py-2.5 text-sm"><dt class="text-base-content/60">{{ $t("Items") }}</dt><dd>{{ order.items.length }}</dd></div>
                 <div class="flex items-center justify-between gap-3 py-2.5 text-sm"><dt class="text-base-content/60">{{ $t("Priority") }}</dt><dd>{{ $ui(priority) }}</dd></div>
                 <div class="flex items-center justify-between gap-3 py-2.5 text-sm"><dt class="text-base-content/60">{{ $t("Promised") }}</dt><dd>{{ $ui(promisedAt ? formatDateTime(promisedAt) : 'Not set') }}</dd></div>
-                <div class="flex items-center justify-between gap-3 py-2.5 text-sm"><dt class="text-base-content/60">{{ $t("Subtotal") }}</dt><dd>{{ money(order.subtotalRial) }}</dd></div>
+                <div class="flex items-center justify-between gap-3 py-2.5 text-sm"><dt class="text-base-content/60">{{ $t("Gross total") }}</dt><dd>{{ money(order.subtotalRial) }}</dd></div>
                 <div class="flex items-center justify-between gap-3 py-2.5 text-sm"><dt class="text-base-content/60">{{ $t("Discount") }}</dt><dd>{{ money(order.discountRial) }}</dd></div>
-                <div class="flex items-center justify-between gap-3 py-2.5 text-sm font-semibold"><dt>{{ $t("Total") }}</dt><dd class="text-primary">{{ money(order.totalRial) }}</dd></div>
+                <div class="flex items-center justify-between gap-3 py-2.5 text-sm font-semibold"><dt>{{ $t("Amount due") }}</dt><dd class="text-primary">{{ money(order.totalRial) }}</dd></div>
                 <div class="flex items-center justify-between gap-3 py-2.5 text-sm"><dt class="text-base-content/60">{{ $t("Paid") }}</dt><dd class="text-success">{{ money(order.paidRial || 0) }}</dd></div>
                 <div class="flex items-center justify-between gap-3 py-2.5 text-sm font-semibold"><dt>{{ $t("Remaining") }}</dt><dd class="text-warning">{{ money(order.remainingRial ?? order.totalRial) }}</dd></div>
               </dl>
@@ -618,7 +628,7 @@ reportError(error);
               <h2 class="text-sm font-semibold">{{ $t("Configured services") }}</h2>
               <ul class="mt-3 divide-y divide-base-300/70">
                 <li v-for="item in [...order.items].sort((a, b) => a.position - b.position)" :key="item.id" class="flex items-start justify-between gap-3 py-2.5 first:pt-0 last:pb-0">
-                  <span class="min-w-0"><strong class="block truncate text-sm">{{ item.serviceName }}</strong><small class="mt-0.5 block text-xs text-base-content/55">{{ item.quantity }} {{ $ui(item.quantityUnit) }}</small></span>
+                  <span class="min-w-0"><strong class="block truncate text-sm">{{ item.serviceName }}</strong><small class="mt-0.5 block text-xs text-base-content/55">{{ item.quantity }} {{ $ui(item.quantityUnit) }}</small><small v-if="item.notes?.trim()" class="mt-1 block line-clamp-2 text-xs leading-5 text-base-content/65">{{ item.notes }}</small></span>
                   <strong class="shrink-0 text-sm text-primary">{{ money(item.sellingPriceRial) }}</strong>
                 </li>
               </ul>
@@ -641,7 +651,7 @@ reportError(error);
     </footer>
 
     <div v-if="editorOpen" class="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-3 sm:p-6" role="dialog" aria-modal="true" :aria-label='$t("Configure order service item")' @click.self="closeItemEditor">
-      <div class="w-full max-w-4xl overflow-hidden rounded-box border border-base-300 bg-base-100 shadow-2xl">
+      <div class="w-full max-w-6xl overflow-hidden rounded-box border border-base-300 bg-base-100 shadow-2xl">
         <OrderItemConfigurator
           :key="editingItem?.id || selectedServiceForEditor || 'new-order-item'"
           :services="services"

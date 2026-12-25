@@ -1,10 +1,10 @@
 import { CalculateServicePrice, CalculateDraftServicePrice } from '../../wailsjs/go/main/App'
 import type { main as mainTypes } from '../../wailsjs/go/models'
 
-export type PrintLayout = { materialId: string; materialName: string; kind: string; quantity: string; consumedQuantity: string; unit: string; across: number; rows: number; itemsPerSheet: number; sheets: string; lengthMM: string; rotated: boolean; wastePercent: number; wasteCostRial: number; areaM2: string; originalLengthMM?: string }
-export type PricingRecord = mainTypes.PricingDTO & { batchQuantity?: string; layouts?: PrintLayout[] }
+export type PrintLayout = { materialId: string; materialName: string; kind: string; quantity: string; consumedQuantity: string; unit: string; across: number; rows: number; itemsPerSheet: number; sheets: string; lengthMM: string; rotated: boolean; wastePercent: number; wasteCostRial: number; areaM2: string; consumedAreaM2?: string; printedAreaM2?: string; wasteAreaM2?: string; originalLengthMM?: string }
+export type PricingRecord = mainTypes.PricingDTO & { batchQuantity?: string; layouts?: PrintLayout[]; printedAreaSellingPriceRial: number; wasteAreaSellingPriceRial: number }
 
-function normalizePricingRecord(source: PricingRecord): PricingRecord {
+function normalizePricingRecord(source: mainTypes.PricingDTO): PricingRecord {
   // Wails can deserialize nil Go slices as null. Keep the UI contract stable
   // for services without components, parameters, warnings, or print layouts.
   return {

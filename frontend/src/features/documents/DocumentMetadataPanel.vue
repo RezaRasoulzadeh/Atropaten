@@ -3,6 +3,7 @@ import LoadingState from '../../components/ui/LoadingState.vue'
 import EmptyState from '../../components/ui/EmptyState.vue'
 import FormField from '../../components/ui/FormField.vue'
 import {useWorkspaceActions, reportError} from '../../composables/useWorkspaceActions'
+import { useEscapeDismiss } from '../../composables/useEscapeDismiss'
 const {busy,runAction}=useWorkspaceActions()
 
 import AppInput from '../../components/ui/AppInput.vue';
@@ -25,6 +26,7 @@ const dragging = ref(false);
 const category = ref('artwork');
 const notes = ref('');
 const preview = ref<{ id: string; fileName: string; mimeType: string; url: string } | null>(null);
+useEscapeDismiss(() => Boolean(preview.value), closePreview)
 const previewLoading = ref(false);
 const savingFile = ref(false);
 async function load() {
@@ -371,7 +373,6 @@ onBeforeUnmount(clearSelectedFiles);
       aria-modal="true"
       :aria-label="$ui(`Preview ${preview.fileName}`)"
       @click.self="closePreview"
-      @keydown.esc="closePreview"
       tabindex="-1"
     >
       <div class="flex max-h-full w-full max-w-6xl min-w-0 flex-col overflow-hidden rounded-box border border-base-300 bg-base-100 shadow-2xl">

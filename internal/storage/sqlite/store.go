@@ -989,6 +989,15 @@ var migrations = []migration{{
 		sql: `ALTER TABLE production_jobs ADD COLUMN outsource_payment_status TEXT NOT NULL DEFAULT 'paid' CHECK(outsource_payment_status IN ('paid','pre-payment','on-hold'));
 		ALTER TABLE expenses ADD COLUMN payment_status TEXT NOT NULL DEFAULT 'paid' CHECK(payment_status IN ('paid','pre-payment','on-hold'));`,
 	},
+	{
+		version: 46,
+		sql: `ALTER TABLE service_pricing_rules ADD COLUMN printed_area_rate_rial INTEGER NOT NULL DEFAULT 0 CHECK(printed_area_rate_rial >= 0);
+		ALTER TABLE service_pricing_rules ADD COLUMN waste_area_rate_rial INTEGER NOT NULL DEFAULT 0 CHECK(waste_area_rate_rial >= 0);
+		PRAGMA writable_schema = ON;
+		UPDATE sqlite_master SET sql=replace(sql, '''variation'', ''manual''', '''variation'', ''manual'', ''roll-area''') WHERE type='table' AND name='service_pricing_rules';
+		PRAGMA writable_schema = OFF;`,
+		run: refreshMachineRateBasisSchema,
+	},
 }
 
 // SQLite does not support altering a CHECK constraint. Rebuilding machines is
@@ -2124,7 +2133,7 @@ func (s *Store) SaveServiceDefinition(ctx context.Context, service domain.Servic
 		if err != nil {
 			return rollback(fmt.Errorf("encode service pricing variations: %w", err))
 		}
-		if _, err := tx.ExecContext(ctx, `INSERT INTO service_pricing_rules (id, service_id, rule_type, fixed_price_rial, markup_percentage_units, fixed_margin_rial, per_unit_rate_rial, parameter_key, variations_json, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, rule.ID, service.ID, string(rule.Type), rule.FixedPriceRial, int64(rule.MarkupPercentage), rule.FixedMarginRial, rule.PerUnitRateRial, rule.ParameterKey, string(variationsJSON), rule.CreatedAt.UTC().Format(time.RFC3339Nano), rule.UpdatedAt.UTC().Format(time.RFC3339Nano)); err != nil {
+		if _, err := tx.ExecContext(ctx, `INSERT INTO service_pricing_rules (id, service_id, rule_type, fixed_price_rial, markup_percentage_units, fixed_margin_rial, per_unit_rate_rial, printed_area_rate_rial, waste_area_rate_rial, parameter_key, variations_json, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, rule.ID, service.ID, string(rule.Type), rule.FixedPriceRial, int64(rule.MarkupPercentage), rule.FixedMarginRial, rule.PerUnitRateRial, rule.PrintedAreaRateRial, rule.WasteAreaRateRial, rule.ParameterKey, string(variationsJSON), rule.CreatedAt.UTC().Format(time.RFC3339Nano), rule.UpdatedAt.UTC().Format(time.RFC3339Nano)); err != nil {
 			return rollback(fmt.Errorf("insert service pricing rule: %w", err))
 		}
 		for _, tier := range rule.Tiers {
@@ -2510,7 +2519,7 @@ func (s *Store) loadPricingRule(ctx context.Context, serviceID string) (*domain.
 	var ruleType, created, updated string
 	var variationsJSON string
 	var markup int64
-	err := s.db.QueryRowContext(ctx, `SELECT id, service_id, rule_type, fixed_price_rial, markup_percentage_units, fixed_margin_rial, per_unit_rate_rial, parameter_key, variations_json, created_at, updated_at FROM service_pricing_rules WHERE service_id = ?`, serviceID).Scan(&rule.ID, &rule.ServiceID, &ruleType, &rule.FixedPriceRial, &markup, &rule.FixedMarginRial, &rule.PerUnitRateRial, &rule.ParameterKey, &variationsJSON, &created, &updated)
+	err := s.db.QueryRowContext(ctx, `SELECT id, service_id, rule_type, fixed_price_rial, markup_percentage_units, fixed_margin_rial, per_unit_rate_rial, printed_area_rate_rial, waste_area_rate_rial, parameter_key, variations_json, created_at, updated_at FROM service_pricing_rules WHERE service_id = ?`, serviceID).Scan(&rule.ID, &rule.ServiceID, &ruleType, &rule.FixedPriceRial, &markup, &rule.FixedMarginRial, &rule.PerUnitRateRial, &rule.PrintedAreaRateRial, &rule.WasteAreaRateRial, &rule.ParameterKey, &variationsJSON, &created, &updated)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, nil
 	}

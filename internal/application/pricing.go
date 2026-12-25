@@ -66,6 +66,8 @@ type PricingView struct {
 	MarginPercentage              string                  `json:"marginPercentage"`
 	Warnings                      []string                `json:"warnings"`
 	BelowCost                     bool                    `json:"belowCost"`
+	PrintedAreaSellingPriceRial   int64                   `json:"printedAreaSellingPriceRial"`
+	WasteAreaSellingPriceRial     int64                   `json:"wasteAreaSellingPriceRial"`
 	RoundingStepRial              int64                   `json:"roundingStepRial"`
 	FinishedWidthMM               string                  `json:"finishedWidthMM"`
 	FinishedHeightMM              string                  `json:"finishedHeightMM"`
@@ -494,7 +496,7 @@ func (s *PricingService) resolveMaterialBackedParameters(ctx context.Context, se
 }
 
 func pricingView(service domain.Service, result domain.PricingResult) PricingView {
-	view := PricingView{ServiceID: result.ServiceID, ServiceName: result.ServiceName, ServiceCode: service.Code, FulfillmentMode: service.FulfillmentMode, DefaultOutsourcedCostRial: service.DefaultOutsourcedCostRial, DefaultOutsourcedShippingRial: service.DefaultOutsourcedShippingRial, EstimatedCostRial: result.EstimatedCostRial, SuggestedSellingPriceRial: result.SuggestedSellingPriceRial, EffectiveSellingPriceRial: result.EffectiveSellingPriceRial, ProfitRial: result.ProfitRial, MarginPercentage: result.MarginPercentage.String(), Warnings: result.Warnings, BelowCost: result.BelowCost}
+	view := PricingView{ServiceID: result.ServiceID, ServiceName: result.ServiceName, ServiceCode: service.Code, FulfillmentMode: service.FulfillmentMode, DefaultOutsourcedCostRial: service.DefaultOutsourcedCostRial, DefaultOutsourcedShippingRial: service.DefaultOutsourcedShippingRial, EstimatedCostRial: result.EstimatedCostRial, SuggestedSellingPriceRial: result.SuggestedSellingPriceRial, EffectiveSellingPriceRial: result.EffectiveSellingPriceRial, ProfitRial: result.ProfitRial, MarginPercentage: result.MarginPercentage.String(), Warnings: result.Warnings, BelowCost: result.BelowCost, PrintedAreaSellingPriceRial: result.PrintedAreaSellingPriceRial, WasteAreaSellingPriceRial: result.WasteAreaSellingPriceRial}
 	for _, parameter := range result.Parameters {
 		label := parameter.Key
 		for _, definition := range service.Parameters {

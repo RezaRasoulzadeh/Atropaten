@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import { ArrowUpRight, CheckCircle2, Clock3, Factory, FileText, Package, Trash2, UserRound } from 'lucide-vue-next'
 import StatusBadge from '../../components/ui/StatusBadge.vue'
 import { formatMoney, type CurrencyUnit } from '../../utils/currency'
+import { printLayoutAreas } from '../../utils/printLayout'
 import ProductionCostBreakdown from './ProductionCostBreakdown.vue'
 import type { useProductionWorkspace } from './useProductionWorkspace'
 
@@ -26,6 +27,9 @@ const machineName = computed(
 const layouts = computed(() => {
   try { return JSON.parse(selectedItem.value?.pricingSnapshotJson || '{}').layouts || [] } catch { return [] }
 })
+const layoutMaterialCost = (materialId: string) => {
+  try { return (JSON.parse(selectedItem.value?.pricingSnapshotJson || '{}').components || []).filter((component: any) => component.materialId === materialId).reduce((sum: number, component: any) => sum + component.amountRial, 0) } catch { return 0 }
+}
 const customerName = computed(() => selectedOrder.value?.customerName || 'Walk-in customer')
 
 </script>
@@ -74,6 +78,8 @@ const customerName = computed(() => selectedOrder.value?.customerName || 'Walk-i
         <p>{{ $ui(layout.rotated ? 'Rotate artwork 90° before printing.' : 'Use original artwork orientation.') }}</p>
         <p>{{ $ui(layout.itemsPerSheet ? `${layout.itemsPerSheet} pieces per sheet · ${layout.sheets} sheets` : `${layout.across} across × ${layout.rows} rows · ${Number(layout.lengthMM)/1000} m roll length`) }}</p>
         <p>{{ layout.consumedQuantity }} {{ $ui(layout.unit) }} {{ $t("including") }} {{ Number(layout.wastePercent).toFixed(1) }}{{ $t("% waste") }}</p>
+        <p v-if="layout.kind === 'roll-media' || layout.kind === 'fabric'">{{ $t("Printed area:") }} {{ printLayoutAreas(layout).printed }} m² · {{ $t("Consumed area:") }} {{ printLayoutAreas(layout).consumed }} m² · {{ $t("Waste area:") }} {{ printLayoutAreas(layout).waste }} m²</p>
+        <p>{{ $t("Material cost:") }} {{ formatMoney(layoutMaterialCost(layout.materialId), currencyUnit) }}</p>
         <p v-if="layout.wasteCostRial > 0">{{ $t("Estimated material waste cost:") }} {{ formatMoney(layout.wasteCostRial, currencyUnit) }} {{ $t("(included in the order estimate)") }}</p>
       </section>
       <ProductionCostBreakdown v-if="selected" :job="selected" :currency-unit="currencyUnit" />

@@ -78,15 +78,17 @@ type CostComponentInput struct {
 }
 
 type PricingRuleInput struct {
-	ID               string
-	Type             string
-	FixedPriceRial   int64
-	MarkupPercentage string
-	FixedMarginRial  int64
-	PerUnitRateRial  int64
-	ParameterKey     string
-	Tiers            []PricingTierInput
-	Variations       []PricingVariationInput
+	ID                  string
+	Type                string
+	FixedPriceRial      int64
+	MarkupPercentage    string
+	FixedMarginRial     int64
+	PerUnitRateRial     int64
+	PrintedAreaRateRial int64
+	WasteAreaRateRial   int64
+	ParameterKey        string
+	Tiers               []PricingTierInput
+	Variations          []PricingVariationInput
 }
 
 type PricingTierInput struct {
@@ -164,15 +166,17 @@ type CostComponentView struct {
 }
 
 type PricingRuleView struct {
-	ID               string
-	Type             string
-	FixedPriceRial   int64
-	MarkupPercentage string
-	FixedMarginRial  int64
-	PerUnitRateRial  int64
-	ParameterKey     string
-	Tiers            []PricingTierView
-	Variations       []PricingVariationView
+	ID                  string
+	Type                string
+	FixedPriceRial      int64
+	MarkupPercentage    string
+	FixedMarginRial     int64
+	PerUnitRateRial     int64
+	PrintedAreaRateRial int64
+	WasteAreaRateRial   int64
+	ParameterKey        string
+	Tiers               []PricingTierView
+	Variations          []PricingVariationView
 }
 
 type PricingTierView struct {
@@ -925,7 +929,7 @@ func (s *ServicesService) parsePricingRule(input *PricingRuleInput, serviceID st
 		}
 		variations = append(variations, domain.ServicePricingVariationDraft{ID: variation.ID, Values: values, PriceRial: variation.PriceRial, Tiers: variationTiers, Position: index, Active: variation.Active})
 	}
-	return &domain.ServicePricingRuleDraft{ID: id, Type: domain.PricingRuleType(strings.ToLower(strings.TrimSpace(input.Type))), FixedPriceRial: input.FixedPriceRial, MarkupPercentage: markup, FixedMarginRial: input.FixedMarginRial, PerUnitRateRial: input.PerUnitRateRial, ParameterKey: input.ParameterKey, Tiers: tiers, Variations: variations}, nil
+	return &domain.ServicePricingRuleDraft{ID: id, Type: domain.PricingRuleType(strings.ToLower(strings.TrimSpace(input.Type))), FixedPriceRial: input.FixedPriceRial, MarkupPercentage: markup, FixedMarginRial: input.FixedMarginRial, PerUnitRateRial: input.PerUnitRateRial, PrintedAreaRateRial: input.PrintedAreaRateRial, WasteAreaRateRial: input.WasteAreaRateRial, ParameterKey: input.ParameterKey, Tiers: tiers, Variations: variations}, nil
 }
 
 func componentFromDraft(serviceID string, draft domain.ServiceCostComponentDraft, position int, now time.Time) domain.ServiceCostComponent {
@@ -1081,7 +1085,7 @@ func serviceView(service domain.Service) ServiceView {
 	var pricingRule *PricingRuleView
 	if service.PricingRule != nil {
 		rule := service.PricingRule
-		pricingRule = &PricingRuleView{ID: rule.ID, Type: string(rule.Type), FixedPriceRial: rule.FixedPriceRial, MarkupPercentage: rule.MarkupPercentage.String(), FixedMarginRial: rule.FixedMarginRial, PerUnitRateRial: rule.PerUnitRateRial, ParameterKey: rule.ParameterKey}
+		pricingRule = &PricingRuleView{ID: rule.ID, Type: string(rule.Type), FixedPriceRial: rule.FixedPriceRial, MarkupPercentage: rule.MarkupPercentage.String(), FixedMarginRial: rule.FixedMarginRial, PerUnitRateRial: rule.PerUnitRateRial, PrintedAreaRateRial: rule.PrintedAreaRateRial, WasteAreaRateRial: rule.WasteAreaRateRial, ParameterKey: rule.ParameterKey}
 		for _, tier := range rule.Tiers {
 			pricingRule.Tiers = append(pricingRule.Tiers, PricingTierView{Position: tier.Position, MinimumQuantity: tier.MinimumQuantity.String(), PriceRial: tier.PriceRial})
 		}

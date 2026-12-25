@@ -109,6 +109,7 @@ async function load() { return runLoad(async () => {
   }
 }); }
 async function select(v: CheckRecord) {
+  if (selectedId.value === v.id && !createMode.value) return;
   selectedId.value = v.id;
   createMode.value = false;
   try {

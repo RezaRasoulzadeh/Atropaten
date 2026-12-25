@@ -217,7 +217,7 @@ async function remove() {
               </thead>
               <tbody>
                 <tr v-for="line in invoice.items" :key="line.id">
-                  <DataTableCell><span class="block min-w-44 whitespace-normal font-medium">{{ line.description }}</span></DataTableCell>
+                  <DataTableCell><span class="block min-w-44 whitespace-normal font-medium">{{ line.description }}</span><small v-if="line.notes?.trim()" class="mt-0.5 block whitespace-pre-wrap text-xs font-normal text-base-content/60">{{ line.notes }}</small></DataTableCell>
                   <DataTableCell>{{ formatLocalizedQuantityUnits(line.quantity) }} {{ $ui(line.quantityUnit) }}</DataTableCell>
                   <DataTableCell numeric>{{ formatMoney(line.unitPriceRial, props.currencyUnit) }}</DataTableCell>
                   <DataTableCell numeric><strong>{{ formatMoney(line.lineTotalRial, props.currencyUnit) }}</strong></DataTableCell>
@@ -236,15 +236,15 @@ async function remove() {
           <AppPanel :title='$t("Totals")' :subtitle='$t("Receivable position")'>
             <dl class="grid min-w-0 gap-1 text-sm">
               <div class="flex items-center justify-between gap-4 border-b border-base-300 py-2">
-                <dt class="text-xs text-base-content/60">{{ $t("Subtotal") }}</dt>
+                <dt class="text-xs text-base-content/60">{{ $t("Invoice subtotal") }}</dt>
                 <dd class="text-end tabular-nums">{{ formatMoney(invoice.subtotalRial, props.currencyUnit) }}</dd>
               </div>
-              <div class="flex items-center justify-between gap-4 border-b border-base-300 py-2">
+              <div v-if="invoice.discountRial > 0" class="flex items-center justify-between gap-4 border-b border-base-300 py-2">
                 <dt class="text-xs text-base-content/60">{{ $t("Discount") }}</dt>
                 <dd class="text-end tabular-nums">{{ formatMoney(invoice.discountRial, props.currencyUnit) }}</dd>
               </div>
               <div class="flex items-center justify-between gap-4 border-b border-base-300 py-2 py-3 font-semibold">
-                <dt>{{ $t("Total") }}</dt>
+                <dt>{{ $t("Amount due") }}</dt>
                 <dd class="text-end tabular-nums text-primary">{{ formatMoney(invoice.totalRial, props.currencyUnit) }}</dd>
               </div>
               <div class="flex items-center justify-between gap-4 border-b border-base-300 py-2">

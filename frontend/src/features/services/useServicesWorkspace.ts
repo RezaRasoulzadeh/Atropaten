@@ -65,6 +65,8 @@ watch(
       rule.fixedPriceInput = formatMoneyInput(rule.fixedPriceRial, props.currencyUnit);
       rule.fixedMarginInput = formatMoneyInput(rule.fixedMarginRial, props.currencyUnit);
       rule.perUnitRateInput = formatMoneyInput(rule.perUnitRateRial, props.currencyUnit);
+      rule.printedAreaRateInput = formatMoneyInput(rule.printedAreaRateRial, props.currencyUnit);
+      rule.wasteAreaRateInput = formatMoneyInput(rule.wasteAreaRateRial, props.currencyUnit);
       for (const tier of rule.tiers)
         tier.priceInput = formatMoneyInput(tier.priceRial, props.currencyUnit);
       for (const variation of rule.variations) {
@@ -103,6 +105,10 @@ function emptyForm(): ServiceForm {
       fixedMarginInput: '',
       perUnitRateRial: 0,
       perUnitRateInput: '',
+      printedAreaRateRial: 0,
+      printedAreaRateInput: '',
+      wasteAreaRateRial: 0,
+      wasteAreaRateInput: '',
       parameterKey: '',
       tiers: [],
       variations: [],
@@ -252,6 +258,10 @@ function startEdit() {
             service.pricingRule.perUnitRateRial,
             props.currencyUnit,
           ),
+          printedAreaRateRial: service.pricingRule.printedAreaRateRial || 0,
+          printedAreaRateInput: formatMoneyInput(service.pricingRule.printedAreaRateRial || 0, props.currencyUnit),
+          wasteAreaRateRial: service.pricingRule.wasteAreaRateRial || 0,
+          wasteAreaRateInput: formatMoneyInput(service.pricingRule.wasteAreaRateRial || 0, props.currencyUnit),
           parameterKey: service.pricingRule.parameterKey,
           tiers: (Array.isArray(service.pricingRule.tiers) ? service.pricingRule.tiers : []).map((tier) => ({
             position: tier.position,
@@ -631,6 +641,8 @@ return runAction(async () => {
             markupPercentage: form.value.pricingRule.markupPercentage,
             fixedMarginRial: form.value.pricingRule.fixedMarginRial,
             perUnitRateRial: form.value.pricingRule.perUnitRateRial,
+            printedAreaRateRial: form.value.pricingRule.printedAreaRateRial,
+            wasteAreaRateRial: form.value.pricingRule.wasteAreaRateRial,
             parameterKey: form.value.pricingRule.parameterKey,
             tiers: form.value.pricingRule.tiers.map((tier) => ({
               position: tier.position,

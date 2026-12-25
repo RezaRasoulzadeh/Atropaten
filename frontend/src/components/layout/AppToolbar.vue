@@ -16,6 +16,7 @@ import IconButton from '../ui/IconButton.vue';
 import SearchField from '../ui/SearchField.vue';
 import SelectField from '../ui/SelectField.vue';
 import { messages, type Locale } from '../../i18n/messages';
+import { useEscapeDismiss } from '../../composables/useEscapeDismiss';
 
 interface GlobalSearchResult {
   id: string;
@@ -26,6 +27,15 @@ interface GlobalSearchResult {
 }
 
 const searchField = ref<{ focus: () => void } | null>(null);
+const props = defineProps<{
+  collapsed: boolean;
+  searchQuery: string;
+  searchResults: GlobalSearchResult[];
+  searchLoading: boolean;
+  refreshing: boolean;
+  currencyUnit: CurrencyUnit;
+  locale: Locale;
+}>();
 const { t } = useI18n();
 const currencyOptions = computed(() => [
   { label: t('toolbar.toman'), value: 'Toman' as const },
@@ -53,17 +63,7 @@ function focusSearch(event: KeyboardEvent) {
 onMounted(() => window.addEventListener('keydown', focusSearch));
 onBeforeUnmount(() => window.removeEventListener('keydown', focusSearch));
 
-defineProps<{
-  collapsed: boolean;
-  searchQuery: string;
-  searchResults: GlobalSearchResult[];
-  searchLoading: boolean;
-  refreshing: boolean;
-  currencyUnit: CurrencyUnit;
-  locale: Locale;
-}>();
-
-defineEmits<{
+const emit = defineEmits<{
   'toggle-sidebar': [];
   'update:search-query': [value: string];
   'select-search-result': [result: GlobalSearchResult];
@@ -73,6 +73,7 @@ defineEmits<{
   refresh: [];
   navigate: [view: string];
 }>();
+useEscapeDismiss(() => Boolean(props.searchQuery.trim()), () => emit('update:search-query', ''));
 </script>
 
 <template>
@@ -81,7 +82,7 @@ defineEmits<{
       data-drawer-toggle="true"
       class="btn-square"
       :label="collapsed ? t('toolbar.expandSidebar') : t('toolbar.collapseSidebar')"
-      @click.stop="$emit('toggle-sidebar')"
+      @click.stop="emit('toggle-sidebar')"
     >
       <PanelLeftOpen v-if="collapsed" :size="18" :stroke-width="1.8" aria-hidden="true" />
       <PanelLeftClose v-else :size="18" :stroke-width="1.8" aria-hidden="true" />
@@ -94,8 +95,7 @@ defineEmits<{
       :placeholder="t('toolbar.search')"
       shortcut="Ctrl F"
       :aria-label="t('toolbar.globalSearch')"
-      @update:model-value="$emit('update:search-query', $event)"
-      @keydown.esc="$emit('update:search-query', '')"
+      @update:model-value="emit('update:search-query', $event)"
       @keydown.enter.prevent="searchResults[0] && $emit('select-search-result', searchResults[0])"
     />
     <div

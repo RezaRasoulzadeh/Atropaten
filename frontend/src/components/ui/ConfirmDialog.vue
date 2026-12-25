@@ -2,7 +2,9 @@
 import { nextTick, ref, watch } from 'vue';
 import { confirmState, resolveConfirm } from '../../ui/feedback';
 import { translateUi } from '../../i18n';
+import { useEscapeDismiss } from '../../composables/useEscapeDismiss';
 const dialog = ref<HTMLDialogElement>();
+useEscapeDismiss(() => confirmState.open, () => resolveConfirm(false));
 let previousFocus: HTMLElement | null = null;
 watch(
   () => confirmState.open,

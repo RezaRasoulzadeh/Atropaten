@@ -64,6 +64,8 @@ export type PricingRulePayload = {
   markupPercentage: string
   fixedMarginRial: number
   perUnitRateRial: number
+  printedAreaRateRial: number
+  wasteAreaRateRial: number
   parameterKey: string
   tiers: PricingTierPayload[]
   variations: PricingVariationPayload[]

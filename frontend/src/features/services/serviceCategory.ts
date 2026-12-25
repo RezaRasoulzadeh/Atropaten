@@ -14,6 +14,7 @@ export const SERVICE_CATEGORIES = [
   'Finishing',
   'Design',
   'Packaging',
+  'Service',
 ] as const
 
 const CATEGORY_REQUIREMENTS: Record<string, ServiceCategoryRequirements> = {

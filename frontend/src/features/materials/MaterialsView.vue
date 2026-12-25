@@ -13,11 +13,13 @@ import MaterialEditorWizard from './MaterialEditorWizard.vue'
 import MaterialDetailPanel from './MaterialDetailPanel.vue'
 import { useMaterialsWorkspace, type MaterialFilter } from './useMaterialsWorkspace'
 import { useDynamicPagination } from '../../composables/useDynamicPagination'
+import { useEscapeDismiss } from '../../composables/useEscapeDismiss'
 
 const props = defineProps<{ currencyUnit: CurrencyUnit }>()
 const emit = defineEmits<{ notify: [message: string] }>()
 const workspace = useMaterialsWorkspace(props, emit)
 const { materials, selectedId, selectedMaterial, searchQuery, materialFilter, editorMode, isLoading, filteredMaterials, startCreate, selectMaterial } = workspace
+useEscapeDismiss(() => Boolean(editorMode.value), workspace.cancelEditor)
 
 const statusOptions: MaterialFilter[] = ['All', 'Active', 'Archived']
 
@@ -72,7 +74,7 @@ watch([selectedId, editorMode], () => { void nextTick(() => document.querySelect
         <div class="material-register-table-head hidden grid-cols-[minmax(0,1.5fr)_minmax(7rem,0.8fr)_8rem_7rem_6rem_1.25rem] gap-3 border-b border-base-300 px-4 py-3 text-xs font-medium text-base-content/55"><span>{{ $t("Name") }}</span><span>{{ $t("Kind") }}</span><span>{{ $t("Unit cost") }}</span><span>{{ $t("Stock") }}</span><span>{{ $t("Status") }}</span><span></span></div>
         <LoadingState v-if="isLoading" :label='$t("Loading materials…")' />
         <div v-else-if="pagedMaterials.length" class="min-h-0 flex-1 overflow-y-auto divide-y divide-base-300">
-          <button v-for="material in pagedMaterials" :key="material.id" class="material-register-row group grid w-full min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-4 py-3 text-start transition-colors hover:bg-base-200/60 focus-visible:bg-base-200/60 focus-visible:outline focus-visible:outline-1 focus-visible:outline-primary" :class="selectedId === material.id ? 'bg-primary/10' : ''" type="button" @click="selectMaterial(material.id)">
+          <button v-for="material in pagedMaterials" :key="material.id" class="material-register-row group grid w-full min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-4 py-3 text-start transition-colors hover:bg-base-200/60 focus-visible:bg-base-200/60 focus-visible:outline focus-visible:outline-1 focus-visible:outline-primary" :class="selectedId === material.id ? 'bg-primary/10' : ''" type="button" @click="selectMaterial(material.id)" @dblclick.stop="selectMaterial(material.id); workspace.startEdit()">
             <span class="material-register-mobile-card">
               <span class="material-register-mobile-icon grid place-items-center rounded-box border border-base-300 bg-base-200 text-primary"><Package :size="18" aria-hidden="true" /></span>
               <span class="material-register-mobile-identity min-w-0 self-center"><strong class="block truncate text-sm">{{ material.name }}</strong><span class="block truncate text-xs text-base-content/60">{{ $ui(material.sku || 'No SKU') }}<span v-if="material.consumptionUnit"> · {{ $ui(material.consumptionUnit) }}</span></span></span>

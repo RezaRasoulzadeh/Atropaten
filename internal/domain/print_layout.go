@@ -27,6 +27,9 @@ type PrintLayout struct {
 	WastePercent     float64 `json:"wastePercent"`
 	WasteCostRial    int64   `json:"wasteCostRial"`
 	AreaM2           string  `json:"areaM2"`
+	ConsumedAreaM2   string  `json:"consumedAreaM2,omitempty"`
+	PrintedAreaM2    string  `json:"printedAreaM2,omitempty"`
+	WasteAreaM2      string  `json:"wasteAreaM2,omitempty"`
 	OriginalLengthMM string  `json:"originalLengthMM,omitempty"`
 }
 
@@ -57,7 +60,6 @@ func CalculatePrintLayout(material Material, service Service, parameters map[str
 	}
 	result.Quantity = qty.String()
 	result.FinishedWidthMM, result.FinishedHeightMM, result.GapMM, result.MarginMM = width.String(), height.String(), gap.String(), margin.String()
-	var area float64
 	var areaQuantity Quantity
 	switch material.Kind {
 	case MaterialKindSheetStock, MaterialKindBoard:
@@ -89,7 +91,6 @@ func CalculatePrintLayout(material Material, service Service, parameters map[str
 			return result, fmt.Errorf("sheet area is too large")
 		}
 		areaQuantity = Quantity(areaInt.Int64())
-		area = float64(sw) / float64(QuantityScale) * float64(sh) / float64(QuantityScale) * float64(layout.SheetsRequired/QuantityScale)
 	case MaterialKindRollMedia, MaterialKindFabric:
 		rw, ok := material.RollWidthMM()
 		if !ok {
@@ -124,14 +125,41 @@ func CalculatePrintLayout(material Material, service Service, parameters map[str
 		if e == nil && original.ConsumedLengthMM <= Quantity(math.MaxInt64)-2*margin {
 			result.OriginalLengthMM = (original.ConsumedLengthMM - gap + 2*margin).String()
 		}
-		area = float64(rw) / float64(QuantityScale) * float64(length) / float64(QuantityScale)
 	default:
 		return result, fmt.Errorf("material kind %q does not support rectangular layouts", material.Kind)
 	}
-	finishedArea := float64(width) / float64(QuantityScale) * float64(height) / float64(QuantityScale) * float64(qty/QuantityScale)
-	result.WastePercent = math.Max(0, 100*(1-finishedArea/area))
+	printedArea, e := finishedAreaM2(width, height, qty)
+	if e != nil {
+		return result, e
+	}
+	consumedArea := areaQuantity
+	wasteArea := consumedArea - printedArea
+	if wasteArea < 0 {
+		wasteArea = 0
+	}
+	result.PrintedAreaM2 = printedArea.String()
+	result.WasteAreaM2 = wasteArea.String()
+	if consumedArea > 0 {
+		result.WastePercent = math.Max(0, 100*float64(wasteArea)/float64(consumedArea))
+	}
 	result.AreaM2 = areaQuantity.String()
+	result.ConsumedAreaM2 = areaQuantity.String()
 	return result, nil
+}
+
+func finishedAreaM2(widthMM, heightMM, quantity Quantity) (Quantity, error) {
+	if widthMM <= 0 || heightMM <= 0 || quantity <= 0 || quantity%QuantityScale != 0 {
+		return 0, fmt.Errorf("finished dimensions and quantity must be positive")
+	}
+	n := new(big.Int).Mul(big.NewInt(int64(widthMM)), big.NewInt(int64(heightMM)))
+	n.Mul(n, big.NewInt(int64(quantity)))
+	d := big.NewInt(QuantityScale * QuantityScale * 1_000_000)
+	n.Add(n, new(big.Int).Sub(d, big.NewInt(1)))
+	n.Quo(n, d)
+	if !n.IsInt64() {
+		return 0, fmt.Errorf("printed area is too large")
+	}
+	return Quantity(n.Int64()), nil
 }
 
 // CalculateMaterialWasteCost allocates the consumed material cost to the
@@ -157,9 +185,11 @@ func CalculateMaterialWasteCost(layout PrintLayout, materialCostRial int64) (int
 	if err != nil || quantity <= 0 {
 		return 0, fmt.Errorf("layout quantity must be positive")
 	}
-	finishedArea := new(big.Int).Mul(big.NewInt(int64(width)), big.NewInt(int64(height)))
-	finishedArea.Mul(finishedArea, big.NewInt(int64(quantity)))
-	finishedArea.Quo(finishedArea, big.NewInt(QuantityScale*QuantityScale*1_000_000))
+	finishedAreaQuantity, areaErr := finishedAreaM2(width, height, quantity)
+	if areaErr != nil {
+		return 0, areaErr
+	}
+	finishedArea := big.NewInt(int64(finishedAreaQuantity))
 	consumed := big.NewInt(int64(consumedArea))
 	if finishedArea.Cmp(consumed) >= 0 {
 		return 0, nil

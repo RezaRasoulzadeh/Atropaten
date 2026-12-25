@@ -19,6 +19,8 @@ export type TestPricingResult = {
   marginPercentage: number
   belowCost: boolean
   hasMissing: boolean
+  printedAreaSellingPriceRial?: number
+  wasteAreaSellingPriceRial?: number
 }
 
 export function isMachineGroupParameter(form: ServiceForm, parameter: ParameterForm) {

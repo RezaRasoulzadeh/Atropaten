@@ -15,6 +15,7 @@ import ServiceDetailPanel from './ServiceDetailPanel.vue'
 import { serviceEstimatedSellingPrice } from './serviceDefaultPricing'
 import { useServicesWorkspace } from './useServicesWorkspace'
 import { useDynamicPagination } from '../../composables/useDynamicPagination'
+import { useEscapeDismiss } from '../../composables/useEscapeDismiss'
 
 const emit = defineEmits<{ notify: [message: string] }>()
 const props = defineProps<{ currencyUnit: CurrencyUnit; roundingStepRial?: number }>()
@@ -44,6 +45,7 @@ const {
   setActive,
   remove,
 } = useServicesWorkspace(props, emit)
+useEscapeDismiss(() => Boolean(editorMode.value), cancelEditor)
 
 const statusOptions: ServiceFilter[] = ['All', 'Active', 'Archived']
 
@@ -124,7 +126,7 @@ watch(
         <div class="hidden grid-cols-[minmax(0,1.5fr)_minmax(7rem,0.8fr)_7.5rem_6rem_1.25rem] gap-3 border-b border-base-300 px-4 py-3 text-xs font-medium text-base-content/55 md:grid"><span>{{ $t("Name") }}</span><span>{{ $t("Category") }}</span><span>{{ $t("Last price") }}</span><span>{{ $t("Status") }}</span><span></span></div>
         <LoadingState v-if="isLoading" :label='$t("Loading services…")' />
         <div v-else-if="pagedServices.length" class="min-h-0 flex-1 overflow-y-auto divide-y divide-base-300">
-          <button v-for="service in pagedServices" :key="service.id" class="group grid w-full min-w-0 grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-3 px-4 py-3 text-start transition-colors hover:bg-base-200/60 focus-visible:bg-base-200/60 focus-visible:outline focus-visible:outline-1 focus-visible:outline-primary md:grid-cols-[minmax(0,1.5fr)_minmax(7rem,0.8fr)_7.5rem_6rem_1.25rem]" :class="selectedId === service.id ? 'bg-primary/10' : ''" type="button" @click="selectService(service.id)">
+          <button v-for="service in pagedServices" :key="service.id" class="group grid w-full min-w-0 grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-3 px-4 py-3 text-start transition-colors hover:bg-base-200/60 focus-visible:bg-base-200/60 focus-visible:outline focus-visible:outline-1 focus-visible:outline-primary md:grid-cols-[minmax(0,1.5fr)_minmax(7rem,0.8fr)_7.5rem_6rem_1.25rem]" :class="selectedId === service.id ? 'bg-primary/10' : ''" type="button" @click="selectService(service.id)" @dblclick.stop="selectService(service.id); startEdit()">
             <span class="flex min-w-0 items-center gap-3"><span class="size-9 shrink-0 overflow-hidden rounded-box border border-base-300 bg-base-200 bg-cover bg-center" :style="service.imagePath ? { backgroundImage: `url('${service.imagePath}')` } : undefined"><Layers3 v-if="!service.imagePath" :size="18" class="m-2 text-base-content/50" aria-hidden="true" /></span><span class="min-w-0"><strong class="block truncate text-sm">{{ service.name }}</strong><span class="block truncate text-xs text-base-content/60">{{ $ui(service.code || 'No code') }}<span v-if="service.description"> · {{ service.description }}</span></span></span></span>
             <span class="hidden truncate text-xs text-base-content/70 md:block">{{ $ui(service.category || 'Uncategorized') }}</span>
             <span class="hidden text-sm tabular-nums text-base-content/80 md:block">{{ $ui(estimatedPrice(service) !== null ? formatMoney(estimatedPrice(service) ?? 0, props.currencyUnit) : service.finishedSize?.quantityParameterKey ? 'By size & quantity' : 'Needs setup') }}</span>

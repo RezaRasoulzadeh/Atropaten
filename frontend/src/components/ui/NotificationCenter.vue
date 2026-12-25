@@ -6,6 +6,7 @@ import { currentCanonicalDate, formatDateTime } from '../../utils/date';
 import { formatMoney, type CurrencyUnit } from '../../utils/currency';
 import { normalizeError, useNotifications, useToast } from '../../ui/feedback';
 import { translateUi } from '../../i18n';
+import { useEscapeDismiss } from '../../composables/useEscapeDismiss';
 import EmptyState from './EmptyState.vue';
 const props = defineProps<{ currencyUnit: CurrencyUnit; refreshKey: string }>();
 const emit = defineEmits<{ navigate: [view: string] }>();
@@ -39,12 +40,7 @@ function close() {
 function outside(event: MouseEvent) {
   if (!host.value?.contains(event.target as Node)) open.value = false;
 }
-function keydown(event: KeyboardEvent) {
-  if (event.key === 'Escape' && open.value) {
-    event.stopPropagation();
-    close();
-  }
-}
+useEscapeDismiss(open, close)
 function activate(id: string, destination: string) {
   feed.markRead(id);
   close();
@@ -67,7 +63,7 @@ onBeforeUnmount(() => {
 });
 </script>
 <template>
-  <div ref="host" class="relative shrink-0" @keydown="keydown">
+  <div ref="host" class="relative shrink-0">
     <button
       ref="trigger"
       class="btn btn-ghost btn-square relative"

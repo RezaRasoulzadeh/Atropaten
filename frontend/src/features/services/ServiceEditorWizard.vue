@@ -61,13 +61,18 @@ const imagePreview = computed(() => props.form.imagePath || '')
 const categoryRequirements = computed(() => serviceCategoryRequirements(props.form.category))
 type ServiceStepKey = 'basic' | 'materials' | 'machines' | 'outsourcing' | 'pricing' | 'test'
 const isOutsourced = computed(() => props.form.fulfillmentMode === 'outsourced')
+const isManualOrderService = computed(() => props.form.category.trim().toLocaleLowerCase() === 'service')
 const defaultOutsourcedCostInvalid = computed(() => isOutsourced.value && props.form.defaultOutsourcedCostRial <= 0)
 const defaultOutsourcedShippingInvalid = computed(() => props.form.defaultOutsourcedShippingRial < 0)
 const effectivePricingCostEstimate = computed(() => isOutsourced.value
   ? roundMoneyUp(outsourcedDefaultCostRial(props.form), props.roundingStepRial || DEFAULT_MONETARY_ROUNDING_STEP_RIAL)
   : pricingCostEstimate.value)
 const effectivePricingBreakdown = computed(() => isOutsourced.value ? outsourcedDefaultLines(props.form) : pricingBreakdown.value)
-const steps = computed(() => isOutsourced.value
+const steps = computed(() => isManualOrderService.value
+  ? [
+      { number: 1, key: 'basic' as ServiceStepKey, title: 'Basic', description: 'Name and category' },
+    ]
+  : isOutsourced.value
   ? [
       { number: 1, key: 'basic' as ServiceStepKey, title: 'Basic', description: 'Name, category, description' },
       { number: 2, key: 'outsourcing' as ServiceStepKey, title: 'Outsourcing', description: 'External fulfillment and order costs' },
@@ -82,8 +87,8 @@ const steps = computed(() => isOutsourced.value
       { number: 5, key: 'test' as ServiceStepKey, title: 'Test', description: 'Try it with real values' },
     ])
 const activeStepKey = computed<ServiceStepKey>(() => steps.value[activeStep.value - 1]?.key || 'basic')
-watch(isOutsourced, () => {
-  if (activeStep.value > steps.value.length) activeStep.value = steps.value.length
+watch(() => steps.value.length, (length) => {
+  if (activeStep.value > length) activeStep.value = length
 })
 
 function submit() {
@@ -238,7 +243,7 @@ watch(
             <div class="grid min-w-0 gap-4 sm:grid-cols-2">
               <FormField class="gap-1 sm:col-span-2"><span>{{ $t("Service name") }} <em class="text-error">*</em></span><AppInput v-model="form.name" class="input w-full min-w-0" :class="{ 'input-error': validationAttempted && !form.name.trim() }" type="text" required :placeholder='$t("Business card printing")' autocomplete="off" /><small class="text-xs leading-5 text-base-content/60">{{ $t("A clear name shown to your team and customers.") }}</small></FormField>
               <FormField class="gap-1"><span>{{ $t("Code") }} <em class="text-error">*</em></span><AppInput v-model="form.code" class="input w-full min-w-0" type="text" required :placeholder='$t("Auto-generated")' autocomplete="off" @update:model-value="markCodeEdited" /><small class="text-xs leading-5 text-base-content/60">{{ $t("Generated from the service name. Edit it to use a custom code.") }}</small></FormField>
-              <FormField class="gap-1"><span>{{ $t("Category") }} <em class="text-error">*</em></span><SelectField v-model="form.category" :options="categoryOptions()" :aria-label='$t("Service category")' /><small class="text-xs leading-5 text-base-content/60">{{ $t("Helps organize services in lists and reports.") }}</small></FormField>
+              <FormField class="gap-1"><span>{{ $t("Category") }} <em class="text-error">*</em></span><SelectField v-model="form.category" :options="categoryOptions()" :aria-label='$t("Service category")' /><small class="text-xs leading-5 text-base-content/60">{{ isManualOrderService ? $t("Enter the selling price and item explanation on each order.") : $t("Helps organize services in lists and reports.") }}</small></FormField>
               <FormField class="gap-1 sm:col-span-2"><span>{{ $t("Fulfillment") }} <em class="text-error">*</em></span><SelectField v-model="form.fulfillmentMode" :aria-label='$t("Service fulfillment")' :options="[
                 { label: 'In-house production', value: 'in-house' },
                 { label: 'Outsourced service', value: 'outsourced' },

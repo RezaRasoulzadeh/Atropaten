@@ -14,7 +14,7 @@ import { confirmAction } from '../../ui/feedback';
 import EmptyState from '../../components/ui/EmptyState.vue';
 import InvoicePrintDocument from '../invoices/InvoicePrintDocument.vue';
 import { printDocument } from '../../utils/print';
-const props = defineProps<{ order: OrderRecord; currencyUnit: CurrencyUnit }>();
+const props = defineProps<{ order: OrderRecord; currencyUnit: CurrencyUnit; beforeCreate?: () => Promise<OrderRecord | undefined> }>();
 const emit = defineEmits<{ notify: [string]; saved: [order: OrderRecord] }>();
 const invoice = ref<InvoiceRecord | null>(null);
 const shopSettings = ref<ShopSettingsRecord | null>(null);
@@ -32,9 +32,11 @@ watch(() => [props.order.id, props.order.invoiceId, props.order.paidRial, props.
 async function create() {
 return runAction(async () => {
   try {
-    invoice.value = await invoicesApi.createFromOrder(props.order.id);
+    const order = props.beforeCreate ? await props.beforeCreate() : props.order;
+    if (!order) return;
+    invoice.value = await invoicesApi.createFromOrder(order.id);
     emit('notify', 'Draft invoice created from this order.');
-    emit('saved', await ordersApi.get(props.order.id));
+    emit('saved', await ordersApi.get(order.id));
   } catch (e) {
     reportError(e);
   }
@@ -122,7 +124,7 @@ return runAction(async () => {
         </div>
         <dl class="grid min-w-0 grid-cols-3 gap-3 lg:border-s lg:ps-4">
           <div class="min-w-0">
-            <dt class="text-[11px] text-base-content/55">{{ $t("Total") }}</dt>
+            <dt class="text-[11px] text-base-content/55">{{ $t("Amount due") }}</dt>
             <dd class="mt-1 truncate text-sm font-semibold tabular-nums">{{ formatMoney(invoice.totalRial, props.currencyUnit) }}</dd>
           </div>
           <div class="min-w-0">

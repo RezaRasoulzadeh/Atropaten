@@ -16,6 +16,7 @@ import PurchaseDetailPanel from './PurchaseDetailPanel.vue'
 import PurchaseWorkspaceView from './PurchaseWorkspaceView.vue'
 import { usePurchasesWorkspace, type PurchaseFilter } from './usePurchasesWorkspace'
 import { useDynamicPagination } from '../../composables/useDynamicPagination'
+import { useEscapeDismiss } from '../../composables/useEscapeDismiss'
 
 const props = defineProps<{
   currencyUnit: CurrencyUnit
@@ -24,6 +25,7 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{ notify: [string] }>()
 const workspace = usePurchasesWorkspace(props, emit)
+useEscapeDismiss(() => workspace.editing.value || Boolean(workspace.createMode.value), workspace.cancelEditor)
 
 const {
   rows,
@@ -103,7 +105,7 @@ watch([selectedId, editing, createMode], () => {
         <div class="purchase-register-table-head hidden grid-cols-[minmax(0,1.5fr)_minmax(7rem,0.8fr)_8rem_7rem_6rem_1.25rem] gap-3 border-b border-base-300 px-4 py-3 text-xs font-medium text-base-content/55"><span>{{ $t("Purchase") }}</span><span>{{ $t("Supplier") }}</span><span>{{ $t("Date") }}</span><span>{{ $t("Total") }}</span><span>{{ $t("Status") }}</span><span></span></div>
         <LoadingState v-if="isLoading" :label='$t("Loading purchases…")' />
         <div v-else-if="pagedRows.length" class="min-h-0 flex-1 overflow-y-auto divide-y divide-base-300">
-          <button v-for="purchase in pagedRows" :key="purchase.id" class="purchase-register-row group grid w-full min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-4 py-3 text-start transition-colors hover:bg-base-200/60 focus-visible:bg-base-200/60 focus-visible:outline focus-visible:outline-1 focus-visible:outline-primary" :class="selectedId === purchase.id ? 'bg-primary/10' : ''" type="button" @click="select(purchase.id)">
+          <button v-for="purchase in pagedRows" :key="purchase.id" class="purchase-register-row group grid w-full min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-4 py-3 text-start transition-colors hover:bg-base-200/60 focus-visible:bg-base-200/60 focus-visible:outline focus-visible:outline-1 focus-visible:outline-primary" :class="selectedId === purchase.id ? 'bg-primary/10' : ''" type="button" @click="select(purchase.id)" @dblclick.stop="select(purchase.id); workspace.startEdit()">
             <span class="purchase-register-mobile-card">
               <span class="purchase-register-mobile-icon grid place-items-center rounded-box border border-base-300 bg-base-200 text-primary"><ShoppingCart :size="18" aria-hidden="true" /></span>
               <span class="purchase-register-mobile-identity min-w-0 self-center"><strong class="block truncate text-sm">{{ purchase.purchaseNumber }}</strong><span class="block truncate text-xs text-base-content/60">{{ $ui(purchase.supplierName || 'No supplier') }}<span v-if="purchase.supplierInvoiceNumber"> · {{ purchase.supplierInvoiceNumber }}</span></span></span>

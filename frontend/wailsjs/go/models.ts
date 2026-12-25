@@ -20,6 +20,9 @@ export namespace domain {
 	    wastePercent: number;
 	    wasteCostRial: number;
 	    areaM2: string;
+	    consumedAreaM2?: string;
+	    printedAreaM2?: string;
+	    wasteAreaM2?: string;
 	    originalLengthMM?: string;
 	
 	    static createFrom(source: any = {}) {
@@ -47,6 +50,9 @@ export namespace domain {
 	        this.wastePercent = source["wastePercent"];
 	        this.wasteCostRial = source["wasteCostRial"];
 	        this.areaM2 = source["areaM2"];
+	        this.consumedAreaM2 = source["consumedAreaM2"];
+	        this.printedAreaM2 = source["printedAreaM2"];
+	        this.wasteAreaM2 = source["wasteAreaM2"];
 	        this.originalLengthMM = source["originalLengthMM"];
 	    }
 	}
@@ -2748,6 +2754,8 @@ export namespace main {
 	    marginPercentage: string;
 	    warnings: string[];
 	    belowCost: boolean;
+	    printedAreaSellingPriceRial: number;
+	    wasteAreaSellingPriceRial: number;
 	    roundingStepRial: number;
 	    finishedWidthMM: string;
 	    finishedHeightMM: string;
@@ -2778,6 +2786,8 @@ export namespace main {
 	        this.marginPercentage = source["marginPercentage"];
 	        this.warnings = source["warnings"];
 	        this.belowCost = source["belowCost"];
+	        this.printedAreaSellingPriceRial = source["printedAreaSellingPriceRial"];
+	        this.wasteAreaSellingPriceRial = source["wasteAreaSellingPriceRial"];
 	        this.roundingStepRial = source["roundingStepRial"];
 	        this.finishedWidthMM = source["finishedWidthMM"];
 	        this.finishedHeightMM = source["finishedHeightMM"];
@@ -2884,6 +2894,8 @@ export namespace main {
 	    markupPercentage: string;
 	    fixedMarginRial: number;
 	    perUnitRateRial: number;
+	    printedAreaRateRial: number;
+	    wasteAreaRateRial: number;
 	    parameterKey: string;
 	    tiers: PricingTierDTO[];
 	    variations: PricingVariationDTO[];
@@ -2900,6 +2912,8 @@ export namespace main {
 	        this.markupPercentage = source["markupPercentage"];
 	        this.fixedMarginRial = source["fixedMarginRial"];
 	        this.perUnitRateRial = source["perUnitRateRial"];
+	        this.printedAreaRateRial = source["printedAreaRateRial"];
+	        this.wasteAreaRateRial = source["wasteAreaRateRial"];
 	        this.parameterKey = source["parameterKey"];
 	        this.tiers = this.convertValues(source["tiers"], PricingTierDTO);
 	        this.variations = this.convertValues(source["variations"], PricingVariationDTO);
@@ -2986,6 +3000,8 @@ export namespace main {
 	    markupPercentage: string;
 	    fixedMarginRial: number;
 	    perUnitRateRial: number;
+	    printedAreaRateRial: number;
+	    wasteAreaRateRial: number;
 	    parameterKey: string;
 	    tiers: PricingTierInput[];
 	    variations: PricingVariationInput[];
@@ -3002,6 +3018,8 @@ export namespace main {
 	        this.markupPercentage = source["markupPercentage"];
 	        this.fixedMarginRial = source["fixedMarginRial"];
 	        this.perUnitRateRial = source["perUnitRateRial"];
+	        this.printedAreaRateRial = source["printedAreaRateRial"];
+	        this.wasteAreaRateRial = source["wasteAreaRateRial"];
 	        this.parameterKey = source["parameterKey"];
 	        this.tiers = this.convertValues(source["tiers"], PricingTierInput);
 	        this.variations = this.convertValues(source["variations"], PricingVariationInput);

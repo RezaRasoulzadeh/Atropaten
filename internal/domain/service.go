@@ -202,36 +202,41 @@ const (
 	PricingMarkup      PricingRuleType = "markup"
 	PricingFixedMargin PricingRuleType = "fixed-margin"
 	PricingPerUnit     PricingRuleType = "per-unit"
+	PricingRollArea    PricingRuleType = "roll-area"
 	PricingTiers       PricingRuleType = "quantity-tiers"
 	PricingVariation   PricingRuleType = "variation"
 	PricingManual      PricingRuleType = "manual"
 )
 
 type ServicePricingRule struct {
-	ID               string
-	ServiceID        string
-	Type             PricingRuleType
-	FixedPriceRial   int64
-	MarkupPercentage Quantity
-	FixedMarginRial  int64
-	PerUnitRateRial  int64
-	ParameterKey     string
-	Tiers            []ServicePricingTier
-	Variations       []ServicePricingVariation
-	CreatedAt        time.Time
-	UpdatedAt        time.Time
+	ID                  string
+	ServiceID           string
+	Type                PricingRuleType
+	FixedPriceRial      int64
+	MarkupPercentage    Quantity
+	FixedMarginRial     int64
+	PerUnitRateRial     int64
+	PrintedAreaRateRial int64
+	WasteAreaRateRial   int64
+	ParameterKey        string
+	Tiers               []ServicePricingTier
+	Variations          []ServicePricingVariation
+	CreatedAt           time.Time
+	UpdatedAt           time.Time
 }
 
 type ServicePricingRuleDraft struct {
-	ID               string
-	Type             PricingRuleType
-	FixedPriceRial   int64
-	MarkupPercentage Quantity
-	FixedMarginRial  int64
-	PerUnitRateRial  int64
-	ParameterKey     string
-	Tiers            []ServicePricingTierDraft
-	Variations       []ServicePricingVariationDraft
+	ID                  string
+	Type                PricingRuleType
+	FixedPriceRial      int64
+	MarkupPercentage    Quantity
+	FixedMarginRial     int64
+	PerUnitRateRial     int64
+	PrintedAreaRateRial int64
+	WasteAreaRateRial   int64
+	ParameterKey        string
+	Tiers               []ServicePricingTierDraft
+	Variations          []ServicePricingVariationDraft
 }
 
 type ServicePricingTier struct {
@@ -753,7 +758,7 @@ func (r ServicePricingRule) Validate(parameters []ServiceParameter) error {
 	if r.CreatedAt.IsZero() || r.UpdatedAt.IsZero() {
 		return validationError("timestamps", "are required")
 	}
-	if r.FixedPriceRial < 0 || r.FixedMarginRial < 0 || r.PerUnitRateRial < 0 {
+	if r.FixedPriceRial < 0 || r.FixedMarginRial < 0 || r.PerUnitRateRial < 0 || r.PrintedAreaRateRial < 0 || r.WasteAreaRateRial < 0 {
 		return validationError("pricing", "money values cannot be negative")
 	}
 	if r.MarkupPercentage < 0 || r.MarkupPercentage > Quantity(1000*QuantityScale) {
@@ -764,7 +769,7 @@ func (r ServicePricingRule) Validate(parameters []ServiceParameter) error {
 		parameterTypes[parameter.Key] = parameter.Type
 	}
 	switch r.Type {
-	case PricingFixed, PricingMarkup, PricingFixedMargin, PricingManual:
+	case PricingFixed, PricingMarkup, PricingFixedMargin, PricingManual, PricingRollArea:
 	case PricingVariation:
 		if len(r.Variations) > 0 {
 			if err := validatePricingVariations(r.Variations, parameterTypes, false); err != nil {
@@ -1139,7 +1144,7 @@ func pricingRuleFromDraft(serviceID string, draft ServicePricingRuleDraft, now t
 		}
 		variations[index] = ServicePricingVariation{ID: variation.ID, Values: values, PriceRial: variation.PriceRial, Tiers: variationTiers, Position: index, Active: variation.Active}
 	}
-	return ServicePricingRule{ID: id, ServiceID: serviceID, Type: PricingRuleType(strings.ToLower(strings.TrimSpace(string(draft.Type)))), FixedPriceRial: draft.FixedPriceRial, MarkupPercentage: draft.MarkupPercentage, FixedMarginRial: draft.FixedMarginRial, PerUnitRateRial: draft.PerUnitRateRial, ParameterKey: strings.TrimSpace(draft.ParameterKey), Tiers: tiers, Variations: variations, CreatedAt: now.UTC(), UpdatedAt: now.UTC()}
+	return ServicePricingRule{ID: id, ServiceID: serviceID, Type: PricingRuleType(strings.ToLower(strings.TrimSpace(string(draft.Type)))), FixedPriceRial: draft.FixedPriceRial, MarkupPercentage: draft.MarkupPercentage, FixedMarginRial: draft.FixedMarginRial, PerUnitRateRial: draft.PerUnitRateRial, PrintedAreaRateRial: draft.PrintedAreaRateRial, WasteAreaRateRial: draft.WasteAreaRateRial, ParameterKey: strings.TrimSpace(draft.ParameterKey), Tiers: tiers, Variations: variations, CreatedAt: now.UTC(), UpdatedAt: now.UTC()}
 }
 
 func validateNumericBounds(minimum, maximum *Quantity) error {

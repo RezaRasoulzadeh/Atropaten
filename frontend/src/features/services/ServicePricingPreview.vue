@@ -49,7 +49,7 @@ const selectedVariationPrice = computed(() => {
 	}
 	return 0
 })
-const selectedSellingPriceReady = computed(() => (props.pricingRule.type !== 'variation' && !(props.pricingRule.type === 'quantity-tiers' && props.pricingRule.variations.length > 0)) || selectedVariationPrice.value > 0)
+const selectedSellingPriceReady = computed(() => props.pricingRule.type !== 'roll-area' && ((props.pricingRule.type !== 'variation' && !(props.pricingRule.type === 'quantity-tiers' && props.pricingRule.variations.length > 0)) || selectedVariationPrice.value > 0))
 const sellingPrice = computed(() => {
   switch (props.pricingRule.type) {
     case 'markup': return roundMoneyUp(props.estimatedCostRial + markupAmount.value, props.roundingStepRial || DEFAULT_MONETARY_ROUNDING_STEP_RIAL)
@@ -58,10 +58,11 @@ const sellingPrice = computed(() => {
     case 'quantity-tiers': return roundMoneyUp(props.pricingRule.variations.length ? selectedVariationPrice.value : selectedTier.value?.priceRial || 0, props.roundingStepRial || DEFAULT_MONETARY_ROUNDING_STEP_RIAL)
     case 'variation': return roundMoneyUp(selectedVariationPrice.value, props.roundingStepRial || DEFAULT_MONETARY_ROUNDING_STEP_RIAL)
     case 'per-unit': return roundMoneyUp(Math.ceil(selectedQuantity.value * props.pricingRule.perUnitRateRial), props.roundingStepRial || DEFAULT_MONETARY_ROUNDING_STEP_RIAL)
+    case 'roll-area': return 0
     default: return 0
   }
 })
-const methodLabel = computed(() => ({ markup: 'Markup', 'fixed-margin': 'Fixed margin', fixed: 'Fixed price', 'quantity-tiers': 'Quantity tiers', variation: 'Variation prices', 'per-unit': 'Per-unit rate', manual: 'Manual price' }[props.pricingRule.type] || 'Pricing'))
+const methodLabel = computed(() => ({ markup: 'Markup', 'fixed-margin': 'Fixed margin', fixed: 'Fixed price', 'quantity-tiers': 'Quantity tiers', variation: 'Variation prices', 'per-unit': 'Per-unit rate', 'roll-area': 'Roll area rates', manual: 'Manual price' }[props.pricingRule.type] || 'Pricing'))
 </script>
 
 <template>
@@ -78,7 +79,8 @@ const methodLabel = computed(() => ({ markup: 'Markup', 'fixed-margin': 'Fixed m
 
     <ServiceOverviewSection :title='$t("Selling price")' :description='$t("The current selling-price result for this service.")'>
       <div class="flex items-center justify-between gap-3 text-sm"><span>{{ $ui(methodLabel) }}{{ $ui(pricingRule.type === 'markup' ? ` (${pricingRule.markupPercentage || 0}%)` : '') }}</span><span v-if="pricingRule.type === 'markup'" class="tabular-nums">{{ formatMoney(markupAmount, currencyUnit) }}</span><span v-else-if="pricingRule.type === 'fixed-margin'" class="tabular-nums">{{ formatMoney(pricingRule.fixedMarginRial, currencyUnit) }}</span></div>
-      <div class="mt-3 flex items-center justify-between gap-3 border-t border-base-300/75 pt-2.5"><span class="font-semibold">{{ $t("Selling price") }}</span><strong class="text-lg text-success tabular-nums">{{ $ui(pricingRule.type === 'manual' ? 'Set in order' : !selectedSellingPriceReady ? 'Needs setup' : formatMoney(sellingPrice, currencyUnit)) }}</strong></div>
+      <div v-if="pricingRule.type === 'roll-area'" class="mt-2 space-y-1 text-xs text-base-content/60"><p>{{ $t("Printed area rate:") }} {{ formatMoney(pricingRule.printedAreaRateRial, currencyUnit) }} / m²</p><p>{{ $t("Waste area rate:") }} {{ formatMoney(pricingRule.wasteAreaRateRial, currencyUnit) }} / m²</p></div>
+      <div class="mt-3 flex items-center justify-between gap-3 border-t border-base-300/75 pt-2.5"><span class="font-semibold">{{ $t("Selling price") }}</span><strong class="text-lg text-success tabular-nums">{{ $ui(pricingRule.type === 'manual' ? 'Set in order' : pricingRule.type === 'roll-area' ? 'See Test step' : !selectedSellingPriceReady ? 'Needs setup' : formatMoney(sellingPrice, currencyUnit)) }}</strong></div>
     </ServiceOverviewSection>
 
     <ServiceOverviewSection :title='$t("Pricing method")' :description='$t("How the selling price is calculated.")'>

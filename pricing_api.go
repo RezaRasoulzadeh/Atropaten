@@ -61,6 +61,8 @@ type PricingDTO struct {
 	MarginPercentage              string                 `json:"marginPercentage"`
 	Warnings                      []string               `json:"warnings"`
 	BelowCost                     bool                   `json:"belowCost"`
+	PrintedAreaSellingPriceRial   int64                  `json:"printedAreaSellingPriceRial"`
+	WasteAreaSellingPriceRial     int64                  `json:"wasteAreaSellingPriceRial"`
 	RoundingStepRial              int64                  `json:"roundingStepRial"`
 	FinishedWidthMM               string                 `json:"finishedWidthMM"`
 	FinishedHeightMM              string                 `json:"finishedHeightMM"`
@@ -89,7 +91,7 @@ func (a *App) CalculateServicePrice(request PricingRequest) (PricingDTO, error) 
 }
 
 func pricingDTO(view application.PricingView) PricingDTO {
-	dto := PricingDTO{BatchQuantity: view.BatchQuantity, Layouts: view.Layouts, ServiceID: view.ServiceID, ServiceName: view.ServiceName, ServiceCode: view.ServiceCode, FulfillmentMode: view.FulfillmentMode, DefaultOutsourcedCostRial: view.DefaultOutsourcedCostRial, DefaultOutsourcedShippingRial: view.DefaultOutsourcedShippingRial, OutsourcedCostOverridden: view.OutsourcedCostOverridden, OutsourcedShippingOverridden: view.OutsourcedShippingOverridden, SellingPriceOverridden: view.SellingPriceOverridden, EstimatedCostRial: view.EstimatedCostRial, SuggestedSellingPriceRial: view.SuggestedSellingPriceRial, EffectiveSellingPriceRial: view.EffectiveSellingPriceRial, ProfitRial: view.ProfitRial, MarginPercentage: view.MarginPercentage, Warnings: view.Warnings, BelowCost: view.BelowCost, RoundingStepRial: view.RoundingStepRial, FinishedWidthMM: view.FinishedWidthMM, FinishedHeightMM: view.FinishedHeightMM}
+	dto := PricingDTO{BatchQuantity: view.BatchQuantity, Layouts: view.Layouts, ServiceID: view.ServiceID, ServiceName: view.ServiceName, ServiceCode: view.ServiceCode, FulfillmentMode: view.FulfillmentMode, DefaultOutsourcedCostRial: view.DefaultOutsourcedCostRial, DefaultOutsourcedShippingRial: view.DefaultOutsourcedShippingRial, OutsourcedCostOverridden: view.OutsourcedCostOverridden, OutsourcedShippingOverridden: view.OutsourcedShippingOverridden, SellingPriceOverridden: view.SellingPriceOverridden, EstimatedCostRial: view.EstimatedCostRial, SuggestedSellingPriceRial: view.SuggestedSellingPriceRial, EffectiveSellingPriceRial: view.EffectiveSellingPriceRial, ProfitRial: view.ProfitRial, MarginPercentage: view.MarginPercentage, Warnings: view.Warnings, BelowCost: view.BelowCost, PrintedAreaSellingPriceRial: view.PrintedAreaSellingPriceRial, WasteAreaSellingPriceRial: view.WasteAreaSellingPriceRial, RoundingStepRial: view.RoundingStepRial, FinishedWidthMM: view.FinishedWidthMM, FinishedHeightMM: view.FinishedHeightMM}
 	for _, parameter := range view.Parameters {
 		dto.Parameters = append(dto.Parameters, ResolvedParameterDTO{Key: parameter.Key, Label: parameter.Label, Type: parameter.Type, Value: parameter.Value, Quantity: parameter.Quantity, MaterialID: parameter.MaterialID, Unit: parameter.Unit})
 	}

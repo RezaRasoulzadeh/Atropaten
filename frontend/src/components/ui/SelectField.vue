@@ -1,6 +1,7 @@
 <script setup lang="ts" generic="T extends string">
 import { computed, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue';
 import { translateUi } from '../../i18n';
+import { useEscapeDismiss } from '../../composables/useEscapeDismiss';
 defineOptions({ inheritAttrs: false });
 const props = defineProps<{
   modelValue: T;
@@ -14,6 +15,7 @@ const emit = defineEmits<{ 'update:modelValue': [value: T] }>();
 const id = useId();
 const root = ref<HTMLElement | null>(null);
 const open = ref(false);
+useEscapeDismiss(open, () => { open.value = false; });
 const suppressNextToggle = ref(false);
 const selectedOption = computed(() => props.options.find((option) => option.value === props.modelValue));
 const isDisabled = computed(() => props.disabled || !props.options.length);
@@ -72,7 +74,6 @@ onBeforeUnmount(() => document.removeEventListener('click', closeOnOutsideClick)
         :aria-expanded="open"
         :aria-invalid="invalid || undefined"
         @click="toggle"
-        @keydown.esc.prevent="open = false"
         @keydown.down.prevent="open = true"
       >
         {{ translateUi(selectedOption?.label || (!options.length ? 'No options available' : '')) }}

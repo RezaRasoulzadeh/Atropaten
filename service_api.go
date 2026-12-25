@@ -102,15 +102,17 @@ type ServiceCostComponentInput struct {
 }
 
 type PricingRuleInput struct {
-	ID               string                  `json:"id"`
-	Type             string                  `json:"type"`
-	FixedPriceRial   int64                   `json:"fixedPriceRial"`
-	MarkupPercentage string                  `json:"markupPercentage"`
-	FixedMarginRial  int64                   `json:"fixedMarginRial"`
-	PerUnitRateRial  int64                   `json:"perUnitRateRial"`
-	ParameterKey     string                  `json:"parameterKey"`
-	Tiers            []PricingTierInput      `json:"tiers"`
-	Variations       []PricingVariationInput `json:"variations"`
+	ID                  string                  `json:"id"`
+	Type                string                  `json:"type"`
+	FixedPriceRial      int64                   `json:"fixedPriceRial"`
+	MarkupPercentage    string                  `json:"markupPercentage"`
+	FixedMarginRial     int64                   `json:"fixedMarginRial"`
+	PerUnitRateRial     int64                   `json:"perUnitRateRial"`
+	PrintedAreaRateRial int64                   `json:"printedAreaRateRial"`
+	WasteAreaRateRial   int64                   `json:"wasteAreaRateRial"`
+	ParameterKey        string                  `json:"parameterKey"`
+	Tiers               []PricingTierInput      `json:"tiers"`
+	Variations          []PricingVariationInput `json:"variations"`
 }
 
 type PricingTierInput struct {
@@ -262,15 +264,17 @@ type ServiceCostComponentDTO struct {
 }
 
 type PricingRuleDTO struct {
-	ID               string                `json:"id"`
-	Type             string                `json:"type"`
-	FixedPriceRial   int64                 `json:"fixedPriceRial"`
-	MarkupPercentage string                `json:"markupPercentage"`
-	FixedMarginRial  int64                 `json:"fixedMarginRial"`
-	PerUnitRateRial  int64                 `json:"perUnitRateRial"`
-	ParameterKey     string                `json:"parameterKey"`
-	Tiers            []PricingTierDTO      `json:"tiers"`
-	Variations       []PricingVariationDTO `json:"variations"`
+	ID                  string                `json:"id"`
+	Type                string                `json:"type"`
+	FixedPriceRial      int64                 `json:"fixedPriceRial"`
+	MarkupPercentage    string                `json:"markupPercentage"`
+	FixedMarginRial     int64                 `json:"fixedMarginRial"`
+	PerUnitRateRial     int64                 `json:"perUnitRateRial"`
+	PrintedAreaRateRial int64                 `json:"printedAreaRateRial"`
+	WasteAreaRateRial   int64                 `json:"wasteAreaRateRial"`
+	ParameterKey        string                `json:"parameterKey"`
+	Tiers               []PricingTierDTO      `json:"tiers"`
+	Variations          []PricingVariationDTO `json:"variations"`
 }
 
 type PricingTierDTO struct {
@@ -560,7 +564,7 @@ func applicationServiceInput(input ServiceInput) (application.ServiceInput, erro
 	}
 	var pricingRule *application.PricingRuleInput
 	if input.PricingRule != nil {
-		pricingRule = &application.PricingRuleInput{ID: input.PricingRule.ID, Type: input.PricingRule.Type, FixedPriceRial: input.PricingRule.FixedPriceRial, MarkupPercentage: input.PricingRule.MarkupPercentage, FixedMarginRial: input.PricingRule.FixedMarginRial, PerUnitRateRial: input.PricingRule.PerUnitRateRial, ParameterKey: input.PricingRule.ParameterKey}
+		pricingRule = &application.PricingRuleInput{ID: input.PricingRule.ID, Type: input.PricingRule.Type, FixedPriceRial: input.PricingRule.FixedPriceRial, MarkupPercentage: input.PricingRule.MarkupPercentage, FixedMarginRial: input.PricingRule.FixedMarginRial, PerUnitRateRial: input.PricingRule.PerUnitRateRial, PrintedAreaRateRial: input.PricingRule.PrintedAreaRateRial, WasteAreaRateRial: input.PricingRule.WasteAreaRateRial, ParameterKey: input.PricingRule.ParameterKey}
 		for _, tier := range input.PricingRule.Tiers {
 			pricingRule.Tiers = append(pricingRule.Tiers, application.PricingTierInput{Position: tier.Position, MinimumQuantity: tier.MinimumQuantity, PriceRial: tier.PriceRial})
 		}
@@ -669,7 +673,7 @@ func serviceDTO(view application.ServiceView) ServiceDTO {
 	}
 	var pricingRule *PricingRuleDTO
 	if view.PricingRule != nil {
-		pricingRule = &PricingRuleDTO{ID: view.PricingRule.ID, Type: view.PricingRule.Type, FixedPriceRial: view.PricingRule.FixedPriceRial, MarkupPercentage: view.PricingRule.MarkupPercentage, FixedMarginRial: view.PricingRule.FixedMarginRial, PerUnitRateRial: view.PricingRule.PerUnitRateRial, ParameterKey: view.PricingRule.ParameterKey}
+		pricingRule = &PricingRuleDTO{ID: view.PricingRule.ID, Type: view.PricingRule.Type, FixedPriceRial: view.PricingRule.FixedPriceRial, MarkupPercentage: view.PricingRule.MarkupPercentage, FixedMarginRial: view.PricingRule.FixedMarginRial, PerUnitRateRial: view.PricingRule.PerUnitRateRial, PrintedAreaRateRial: view.PricingRule.PrintedAreaRateRial, WasteAreaRateRial: view.PricingRule.WasteAreaRateRial, ParameterKey: view.PricingRule.ParameterKey}
 		for _, tier := range view.PricingRule.Tiers {
 			pricingRule.Tiers = append(pricingRule.Tiers, PricingTierDTO{Position: tier.Position, MinimumQuantity: tier.MinimumQuantity, PriceRial: tier.PriceRial})
 		}

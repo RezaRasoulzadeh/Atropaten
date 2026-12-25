@@ -87,6 +87,10 @@ export type PricingRuleForm = {
   fixedMarginInput: string;
   perUnitRateRial: number;
   perUnitRateInput: string;
+  printedAreaRateRial: number;
+  printedAreaRateInput: string;
+  wasteAreaRateRial: number;
+  wasteAreaRateInput: string;
   parameterKey: string;
   tiers: PricingTierForm[];
   variations: PricingVariationForm[];

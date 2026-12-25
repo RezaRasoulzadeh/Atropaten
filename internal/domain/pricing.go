@@ -48,17 +48,19 @@ type PricingComponentResult struct {
 }
 
 type PricingResult struct {
-	ServiceID                 string
-	ServiceName               string
-	Parameters                []ResolvedParameter
-	Components                []PricingComponentResult
-	EstimatedCostRial         int64
-	SuggestedSellingPriceRial int64
-	EffectiveSellingPriceRial int64
-	ProfitRial                int64
-	MarginPercentage          Quantity
-	Warnings                  []string
-	BelowCost                 bool
+	ServiceID                   string
+	ServiceName                 string
+	Parameters                  []ResolvedParameter
+	Components                  []PricingComponentResult
+	EstimatedCostRial           int64
+	SuggestedSellingPriceRial   int64
+	EffectiveSellingPriceRial   int64
+	ProfitRial                  int64
+	MarginPercentage            Quantity
+	Warnings                    []string
+	BelowCost                   bool
+	PrintedAreaSellingPriceRial int64
+	WasteAreaSellingPriceRial   int64
 }
 
 // EvaluatePricing evaluates the persisted definition in display order. All
@@ -204,7 +206,11 @@ func EvaluatePricing(input PricingInput) (PricingResult, error) {
 					case "sheet":
 						usage, err = ParseQuantity(layout.Sheets)
 					case RatePerSquareMeter:
-						usage, err = ParseQuantity(layout.AreaM2)
+						area := layout.AreaM2
+						if layout.Kind == string(MaterialKindRollMedia) || layout.Kind == string(MaterialKindFabric) {
+							area = layout.PrintedAreaM2
+						}
+						usage, err = ParseQuantity(area)
 					case "meter":
 						var length Quantity
 						length, err = ParseQuantity(layout.LengthMM)
@@ -272,6 +278,55 @@ func EvaluatePricing(input PricingInput) (PricingResult, error) {
 	suggested, warnings, err := suggestedPrice(input.Service.PricingRule, input.Service, input.Parameters, calculatedCost)
 	if err != nil {
 		return PricingResult{}, err
+	}
+	if input.Service.PricingRule != nil && input.Service.PricingRule.Type == PricingRollArea {
+		var selected *Material
+		parameterKeys := make([]string, 0, len(input.Parameters))
+		for key := range input.Parameters {
+			parameterKeys = append(parameterKeys, key)
+		}
+		sort.Strings(parameterKeys)
+		for _, key := range parameterKeys {
+			parameter := input.Parameters[key]
+			if parameter.MaterialID == "" {
+				continue
+			}
+			material, ok := input.Materials[parameter.MaterialID]
+			if ok && (material.Kind == MaterialKindRollMedia || material.Kind == MaterialKindFabric) {
+				if selected != nil {
+					return PricingResult{}, fmt.Errorf("roll-area pricing requires exactly one selected roll material")
+				}
+				copy := material
+				selected = &copy
+			}
+		}
+		if selected == nil {
+			return PricingResult{}, fmt.Errorf("roll-area pricing requires a selected roll material")
+		}
+		layout, e := CalculatePrintLayout(*selected, input.Service, input.Parameters)
+		if e != nil {
+			return PricingResult{}, e
+		}
+		printedArea, e := ParseQuantity(layout.PrintedAreaM2)
+		if e != nil {
+			return PricingResult{}, e
+		}
+		wasteArea, e := ParseQuantity(layout.WasteAreaM2)
+		if e != nil {
+			return PricingResult{}, e
+		}
+		result.PrintedAreaSellingPriceRial, e = scaledMoneyCeil(printedArea, input.Service.PricingRule.PrintedAreaRateRial)
+		if e != nil {
+			return PricingResult{}, e
+		}
+		result.WasteAreaSellingPriceRial, e = scaledMoneyCeil(wasteArea, input.Service.PricingRule.WasteAreaRateRial)
+		if e != nil {
+			return PricingResult{}, e
+		}
+		suggested, e = addMoney(result.PrintedAreaSellingPriceRial, result.WasteAreaSellingPriceRial)
+		if e != nil {
+			return PricingResult{}, e
+		}
 	}
 	step := EffectiveMonetaryRoundingStep(input.MonetaryRoundingStepRial)
 	suggested, err = MulQuantitySellingPriceRialWithStep(QuantityScale, suggested, step)
@@ -480,6 +535,8 @@ func suggestedPrice(rule *ServicePricingRule, service Service, parameters map[st
 		}
 		price, err := scaledMoneyCeil(parameter.Quantity, rule.PerUnitRateRial)
 		return price, nil, err
+	case PricingRollArea:
+		return 0, nil, nil
 	case PricingTiers:
 		parameter, exists := parameters[rule.ParameterKey]
 		if !exists {

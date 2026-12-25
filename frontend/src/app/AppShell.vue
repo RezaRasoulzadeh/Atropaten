@@ -316,6 +316,10 @@ async function loadOrders() {
   }
 }
 
+function addCustomerToList(customer: any) {
+  customers.value = [customer, ...customers.value.filter((value) => value.id !== customer.id)];
+}
+
 async function loadOrderCatalog() {
   try {
     customers.value = await customersApi.list(true);
@@ -685,6 +689,7 @@ function showToast(message: string) {
                 @removed="removeOrder"
                 @notify="showToast"
                 @saved="updateOrder"
+                @customer-created="addCustomerToList"
               />
               <OrdersView
                 v-else

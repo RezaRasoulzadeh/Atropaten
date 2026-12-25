@@ -17,6 +17,7 @@ const emit = defineEmits<{
      :role="interactive === false ? undefined : 'button'"
     :tabindex="interactive === false ? undefined : 0"
     @click="interactive !== false && emit('activate')"
+    @dblclick.stop="interactive !== false && emit('activate')"
     @keydown.enter.self.prevent="interactive !== false && emit('activate')"
     @keydown.space.self.prevent="interactive !== false && emit('activate')"
   >
