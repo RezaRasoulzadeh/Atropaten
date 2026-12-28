@@ -215,7 +215,7 @@ function date(value: string) {
 .invoice-print-bottom { display: flex; align-items: flex-start; gap: 6mm; margin-top: 4mm; }
 .invoice-print-notes { flex: 1; min-width: 0; }
 .invoice-print-note-text { margin: 2mm 0 0; white-space: pre-wrap; font-size: 8pt; orphans: 3; widows: 3; }
-.invoice-print-totals { flex: 0 0 47%; min-width: 0; margin: 0; break-inside: avoid; }
+.invoice-print-totals { flex: 0 0 60%; min-width: 0; margin: 0; break-inside: avoid; }
 .invoice-print-totals { padding: 3mm 4mm; border: 0.25mm solid #ccd5d8; border-radius: 1.5mm; }
 .invoice-print-totals div { display: flex; justify-content: space-between; align-items: baseline; gap: 3mm; padding: 1.7mm 0; border-bottom: 0.25mm solid #dce2e5; }
 .invoice-print-totals dt { color: #53626d; }
@@ -228,25 +228,23 @@ function date(value: string) {
 .invoice-print-footer-reserve { display: none; }
 
 @media print {
-  .invoice-print-document { display: block; width: 100%; max-width: none; min-height: 0; margin: 0; padding: 0; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .invoice-print-document { position: relative; display: block; width: 100%; max-width: none; min-height: 180mm; margin: 0; padding: 0; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
   .invoice-print-table > thead { display: table-header-group; }
   .invoice-print-table > tfoot { display: table-footer-group; }
-  .invoice-print-footer-reserve { display: block; height: var(--invoice-footer-height); }
+  .invoice-print-footer-reserve { display: none; }
   .invoice-print-footer {
-    position: fixed;
-    z-index: 1;
+    position: absolute;
     inset-inline: 0;
     bottom: 0;
     width: 100%;
     height: var(--invoice-footer-height);
     margin: 0;
     padding-top: 2mm;
-    background: #fff;
+    overflow: hidden;
     line-height: 1.35;
   }
-  .invoice-print-footer-text { max-height: 5mm; overflow: hidden; }
-  .invoice-print-footer::before { display: block; max-height: 5mm; overflow: hidden; white-space: pre-wrap; content: attr(data-footer); }
   .invoice-print-footer-text { display: none; }
+  .invoice-print-footer::before { display: block; max-height: 5mm; overflow: hidden; white-space: pre-wrap; content: attr(data-footer); }
   .invoice-print-item, .invoice-print-header, .invoice-print-title-row, .invoice-print-summary, .invoice-print-footer { break-inside: avoid; }
 }
 @media screen and (max-width: 640px) {
